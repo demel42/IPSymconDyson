@@ -46,6 +46,25 @@
 			"Instance is inactive (not logged in)": "Instanz ist inaktiv (nicht angemeldet)",
 			"Instance is inactive (login not verified)": "Instanz ist inaktiv (Anmeldung nicht bestätigt)",
 
+			"__function__": "doLogin_2fa_1 / doLogin_2fa_2 / ManualRelogin1 / ManualRelogin2",
+			"Check mailbox for mail with code": "Postfach prüfen auf Mail mit Code",
+			"Code must be specified": "Code muss angegeben werden",
+			"Login failed": "Anmeldung fehlgeschlagen",
+			"Login failed (initialize)": "Anmeldung fehlgeschlagen (Initialisierung)",
+			"Login failed (userstatus)": "Anmeldung fehlgeschlagen (Benutzerstatus)",
+			"Login failed (auth)": "Anmeldung fehlgeschlagen (Authentifizierung)",
+			"Login failed (no code requested)": "Anmeldung fehlgeschlagen (es wurde kein Code angefordert)",
+			"Login successful": "Anmeldung erfolgreich",
+			"Unable to authenticate user.": "Benutzer kann nicht authentifiziert werden.",
+
+			"__function__": "getDeviceList / getDevice",
+			"Not logged in, please log in first": "Nicht angemeldet, bitte zuerst anmelden",
+			"Access denied, please log in again": "Zugriff verweigert, bitte erneut anmelden",
+			"Device not found in Dyson account": "Gerät im Dyson-Konto nicht gefunden",
+
+			"__function__": "CheckModuleUpdate",
+			"Country code of Austria changes from 'AU' to 'AT'": "Länderkennung von Österreich ändert sich von 'AU' auf 'AT'",
+
 			"__end__": ""
 		}
 	}

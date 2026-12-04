@@ -38,12 +38,6 @@
 			"Step 2": "Schritt 2",
 			"Code (from mail)": "Code (aus Mail)",
 			"Verify login": "Anmeldung bestätigen",
-			"Check mailbox for mail with code": "Postfach prüfen auf Mail mit Code",
-
-			"__function__": "ManualRelogin1 / ManualRelogin2",
-			"Login failed": "Anmeldung fehlgeschlagen",
-			"Login successful": "Anmeldung erfolgreich",
-			"Unable to authenticate user.": "Benutzer kann nicht authentifiziert werden.",
 
 			"__end__": ""
 		}

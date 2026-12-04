@@ -106,11 +106,6 @@
 			"Load config failed": "Geräte-Konfiguration konnte nicht geladen werden",
 			"Load config succeeded": "Geräte-Konfiguration erfolgreich geladen",
 
-			"__function__": "ManualRelogin1 / ManualRelogin2",
-			"Unable to authenticate user.": "Benutzer kann nicht authentifiziert werden.",
-			"Login failed": "Anmeldung fehlgeschlagen",
-			"Login successful": "Anmeldung erfolgreich",
-
 			"__function__": "product2name",
 			"Dyson Pure Cool purifier desk fan (DP02)": "Dyson Pure Cool Tischventilator mit Luftreiniger (DP02)",
 			"Dyson Pure Cool purifier desk fan (DP04)": "Dyson Pure Cool Tischventilator mit Luftreiniger (DP04)",

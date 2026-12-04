@@ -10,7 +10,7 @@ trait DysonLocalLib
     public static $IS_HTTPERROR = IS_EBASE + 13;
     public static $IS_INVALIDDATA = IS_EBASE + 14;
     public static $IS_NOPRODUCT = IS_EBASE + 15;
-    public static $IS_PRODUCTMISSІNG = IS_EBASE + 16;
+    public static $IS_PRODUCTMISSING = IS_EBASE + 16;
     public static $IS_NOLOGIN = IS_EBASE + 17;
     public static $IS_NOVERIFY = IS_EBASE + 18;
 
@@ -24,7 +24,7 @@ trait DysonLocalLib
         $formStatus[] = ['code' => self::$IS_HTTPERROR, 'icon' => 'error', 'caption' => 'Instance is inactive (http error)'];
         $formStatus[] = ['code' => self::$IS_INVALIDDATA, 'icon' => 'error', 'caption' => 'Instance is inactive (invalid data)'];
         $formStatus[] = ['code' => self::$IS_NOPRODUCT, 'icon' => 'error', 'caption' => 'Instance is inactive (no product)'];
-        $formStatus[] = ['code' => self::$IS_PRODUCTMISSІNG, 'icon' => 'error', 'caption' => 'Instance is inactive (product missing)'];
+        $formStatus[] = ['code' => self::$IS_PRODUCTMISSING, 'icon' => 'error', 'caption' => 'Instance is inactive (product missing)'];
         $formStatus[] = ['code' => self::$IS_NOLOGIN, 'icon' => 'error', 'caption' => 'Instance is inactive (not logged in)'];
         $formStatus[] = ['code' => self::$IS_NOVERIFY, 'icon' => 'error', 'caption' => 'Instance is inactive (login not verified)'];
 
@@ -54,6 +54,47 @@ trait DysonLocalLib
         }
 
         return $class;
+    }
+
+    private function IsDeviceInstance()
+    {
+        $inst = IPS_GetInstance($this->InstanceID);
+        return $inst['ModuleInfo']['ModuleID'] == '{D1A42861-0280-E373-A07E-EC51D3B43951}';
+    }
+
+    // Status aus der Kommunikation mit der Dyson-Cloud (Anmeldung, Geräteliste).
+    // Eine Geräte-Instanz arbeitet lokal per MQTT und braucht die Cloud nur für "Konfiguration neu laden";
+    // ihr Status wird daher nicht verändert (sonst würden die MQTT-Daten verworfen).
+    private function SetCloudStatus(int $status)
+    {
+        if ($this->IsDeviceInstance()) {
+            $this->SendDebug(__FUNCTION__, 'cloud status=' . $status . ', instance status unchanged', 0);
+            $this->RepairCloudStatus();
+            return;
+        }
+        $this->SetStatus($status);
+    }
+
+    // Geräte-Instanz, die (vor v2.23) einen Status aus der Cloud-Kommunikation erhalten hat, wieder aktivieren
+    private function RepairCloudStatus()
+    {
+        if ($this->IsDeviceInstance() == false) {
+            return;
+        }
+        $cloudStatus = [
+            self::$IS_NODATA,
+            self::$IS_UNAUTHORIZED,
+            self::$IS_SERVERERROR,
+            self::$IS_HTTPERROR,
+            self::$IS_INVALIDDATA,
+            self::$IS_NOLOGIN,
+            self::$IS_NOVERIFY,
+        ];
+        $status = $this->GetStatus();
+        if (in_array($status, $cloudStatus)) {
+            $this->AddModuleActivity('status ' . $status . ' resulted from cloud access, reset to active');
+            $this->MaintainStatus(IS_ACTIVE);
+        }
     }
 
     private function InstallVarProfiles(bool $reInstall = false)
@@ -208,25 +249,29 @@ trait DysonLocalLib
 
     private static $api_host = 'appapi.cp.dyson.com';
     private static $user_agent = 'android client'; // 'DysonLink/32531 CFNetwork/1240.0.4 Darwin/20.5.0';
-    private static $cainfo = __DIR__ . '/certs/DigiCert-chain.crt';
 
-    private function getDeviceList()
+    private function getDeviceList(&$msg = null)
     {
+        $msg = '';
+        $this->RepairCloudStatus();
+
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, 'status=' . $this->GetStatusText(), 0);
             return false;
         }
 
-        $msg = '';
         $auth = $this->doLogin_2fa_1(false, $msg);
         if ($auth == false) {
             $this->SendDebug(__FUNCTION__, 'doLogin_2fa_1() failed', 0);
             return false;
         }
-        $jdata = json_decode($auth, true);
-        $token = $this->GetArrayElem($jdata, 'token', '');
+        $jdata = @json_decode((string) $auth, true);
+        $token = is_array($jdata) ? (string) $this->GetArrayElem($jdata, 'token', '') : '';
         if ($token == '') {
             $this->SendDebug(__FUNCTION__, 'doLogin_2fa_1() returned no token', 0);
+            if ($msg == '') {
+                $msg = 'Not logged in, please log in first';
+            }
             return false;
         }
 
@@ -246,25 +291,26 @@ trait DysonLocalLib
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_USERPWD, $auth);
-        curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
+        $this->SetCurlTlsOptions($ch);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 
         $cdata = curl_exec($ch);
         $cerrno = curl_errno($ch);
         $cerror = $cerrno ? curl_error($ch) : '';
+        $this->CheckCurlTlsError($cerrno, $cerror);
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         if (IPS_GetKernelVersion() < 8.5) {
             curl_close($ch);
         }
 
+        $duration = round(microtime(true) - $time_start, 2);
+        $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
+
         $statuscode = 0;
         $err = '';
-        $data = '';
+        $jdata = false;
         if ($cerrno) {
             $statuscode = self::$IS_SERVERERROR;
             $err = 'got curl-errno ' . $cerrno . ' (' . $cerror . ')';
@@ -283,34 +329,72 @@ trait DysonLocalLib
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $cdata, true);
+            if (is_array($jdata) == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
         }
 
         if ($statuscode) {
+            if ($statuscode == self::$IS_UNAUTHORIZED) {
+                $this->AddModuleActivity('device list: access denied (http ' . $httpcode . '), login required');
+                $msg = 'Access denied, please log in again';
+            }
             $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
-            $this->SetStatus($statuscode);
+            $this->SetCloudStatus($statuscode);
             return false;
         }
 
         return $jdata;
     }
 
-    private function getDevice($serial)
+    // Zertifikatsprüfung gegen das CA-Bundle von IP-Symcon (php.ini: curl.cainfo); mit der Property "ssl_verify" = false
+    // (nur per IPS_SetProperty(), nicht im Formular) gilt das frühere Verhalten ohne Prüfung
+    private function SetCurlTlsOptions($ch)
     {
-        $devices = $this->getDeviceList();
-        if ($devices != '') {
+        $ssl_verify = $this->ReadPropertyBoolean('ssl_verify');
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $ssl_verify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $ssl_verify ? 2 : 0);
+        if ($ssl_verify == false) {
+            $this->SendDebug(__FUNCTION__, 'certificate verification is disabled (property "ssl_verify")', 0);
+        }
+    }
+
+    private function CheckCurlTlsError($cerrno, $cerror)
+    {
+        // 58: SSL_CERTPROBLEM, 60: PEER_FAILED_VERIFICATION (SSL_CACERT), 77: SSL_CACERT_BADFILE
+        if (in_array($cerrno, [58, 60, 77]) == false) {
+            return;
+        }
+        $s = 'certificate verification failed (curl-errno ' . $cerrno . ': ' . $cerror . '); can be disabled by setting property "ssl_verify" to false';
+        $this->AddModuleActivity($s);
+        $this->LogMessage($s, KL_WARNING);
+    }
+
+    private function getDevice($serial, &$msg = null)
+    {
+        $devices = $this->getDeviceList($msg);
+        if (is_array($devices)) {
             foreach ($devices as $device) {
-                if ($device['Serial'] == $serial) {
+                if (($device['serialNumber'] ?? '') == $serial) {
                     return $device;
                 }
             }
+            $msg = 'Device not found in Dyson account';
         }
         return false;
+    }
+
+    // Debug-Ausgaben ohne Dyson-Passwort, Token, Einmal-Code und (verschlüsselte) lokale MQTT-Zugangsdaten
+    private function MaskDebug($str, array $secrets = [])
+    {
+        $password = $this->ReadPropertyString('password');
+        if ($password != '') {
+            $secrets[] = $password;
+        }
+        return $this->MaskSecrets($str, $secrets, ['otpCode', 'localBrokerCredentials']);
     }
 
     private function decryptPassword($encrypted_password)
@@ -381,8 +465,8 @@ trait DysonLocalLib
             $pad = ord(substr($data, strlen($data) - 1, 1));
             $data = substr($data, 0, -$pad);
 
-            $jdata = json_decode($data, true, 512, JSON_UNESCAPED_SLASHES);
-            if (isset($jdata['apPasswordHash'])) {
+            $jdata = @json_decode($data, true);
+            if ($jdata != false && isset($jdata['apPasswordHash'])) {
                 $pwHash = $jdata['apPasswordHash'];
             }
         }
@@ -403,8 +487,8 @@ trait DysonLocalLib
         $time_start = microtime(true);
 
         $this->SendDebug(__FUNCTION__, 'http-' . $mode, 0);
-        $this->SendDebug(__FUNCTION__, '... url=' . $url, 0);
-        $this->SendDebug(__FUNCTION__, '... header=' . print_r($header, true), 0);
+        $this->SendDebug(__FUNCTION__, '... url=' . $this->MaskDebug($url), 0);
+        $this->SendDebug(__FUNCTION__, '... header=' . $this->MaskDebug($header), 0);
 
         $ch = curl_init();
 
@@ -416,20 +500,19 @@ trait DysonLocalLib
             case 'POST':
                 curl_setopt($ch, CURLOPT_POST, true);
                 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($postdata));
-                $this->SendDebug(__FUNCTION__, '... postdata=' . print_r($postdata, true), 0);
+                $this->SendDebug(__FUNCTION__, '... postdata=' . $this->MaskDebug($postdata), 0);
                 break;
             default:
                 break;
         }
-        curl_setopt($ch, CURLOPT_CAINFO, self::$cainfo);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $this->SetCurlTlsOptions($ch);
 
         $cdata = curl_exec($ch);
         $cerrno = curl_errno($ch);
         $cerror = $cerrno ? curl_error($ch) : '';
+        $this->CheckCurlTlsError($cerrno, $cerror);
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         if (IPS_GetKernelVersion() < 8.5) {
@@ -438,34 +521,20 @@ trait DysonLocalLib
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
-        $this->SendDebug(__FUNCTION__, ' => cdata=' . $cdata, 0);
-    }
-
-    private function checkLogin()
-    {
-        $auth = $this->ReadAttributeString('Auth');
-        $this->SendDebug(__FUNCTION__, 'read Attribute("Auth")=' . $auth, 0);
-        if ($auth != '') {
-            $jdata = json_decode($auth, true);
-            $token = $this->GetArrayElem($jdata, 'token', '');
-            if ($token != false) {
-                return true;
-            }
-        }
-        return false;
+        $this->SendDebug(__FUNCTION__, ' => cdata=' . $this->MaskDebug($cdata), 0);
     }
 
     private function doLogin_2fa_1($force, &$msg)
     {
         if ($force == false) {
             $auth = $this->ReadAttributeString('Auth');
-            $this->SendDebug(__FUNCTION__, 'read Attribute("Auth")=' . $auth, 0);
-            if ($auth != '') {
-                $jdata = json_decode($auth, true);
+            $this->SendDebug(__FUNCTION__, 'read Attribute("Auth")=' . $this->MaskDebug($auth), 0);
+            $jdata = @json_decode($auth, true);
+            if ($jdata != false) {
                 $token = $this->GetArrayElem($jdata, 'token', '');
                 if ($token != false) {
                     $tstamp = $this->GetArrayElem($jdata, 'tstamp', 0);
-                    $this->SendDebug(__FUNCTION__, 'old token=' . $token . ' from ' . date('d.m.Y H:i:s', $tstamp), 0);
+                    $this->SendDebug(__FUNCTION__, 'old token from ' . date('d.m.Y H:i:s', $tstamp), 0);
                     return $auth;
                 }
                 $lastLogin = $this->GetArrayElem($jdata, 'lastLogin', 0);
@@ -480,6 +549,13 @@ trait DysonLocalLib
                 }
             }
         }
+
+        if ($force == false && $this->IsDeviceInstance()) {
+            $this->SendDebug(__FUNCTION__, 'no token, automatic login is only done by the configurator', 0);
+            return false;
+        }
+
+        $this->AddModuleActivity('login step 1 (' . ($force ? 'manual' : 'automatic, no token') . ')');
 
         $user = $this->ReadPropertyString('user');
         $password = $this->ReadPropertyString('password');
@@ -518,8 +594,8 @@ trait DysonLocalLib
                 $err = 'got http-code ' . $httpcode;
             }
             if ($cdata != '') {
-                $jdata = json_decode($cdata, true);
-                if (isset($jdata['Message'])) {
+                $jdata = @json_decode((string) $cdata, true);
+                if ($jdata != false && isset($jdata['Message'])) {
                     $msg = $jdata['Message'];
                 }
             }
@@ -527,10 +603,11 @@ trait DysonLocalLib
 
         if ($statuscode != 0) {
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err . ', msg=' . $msg, 0);
-            $this->SetStatus($statuscode);
+            $this->SetCloudStatus($statuscode);
             if ($msg == '') {
                 $msg = 'Login failed (initialize)';
             }
+            $this->AddModuleActivity('login step 1 failed (initialize): ' . $err);
             return false;
         }
 
@@ -580,8 +657,8 @@ trait DysonLocalLib
                 $err = 'got http-code ' . $httpcode;
             }
             if ($cdata != '') {
-                $jdata = json_decode($cdata, true);
-                if (isset($jdata['Message'])) {
+                $jdata = @json_decode((string) $cdata, true);
+                if ($jdata != false && isset($jdata['Message'])) {
                     $msg = $jdata['Message'];
                 }
             }
@@ -589,12 +666,12 @@ trait DysonLocalLib
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $cdata, true);
+            if ($jdata == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             } else {
-                if (!isset($jdata['accountStatus'])) {
+                if (isset($jdata['accountStatus']) == false) {
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
@@ -608,15 +685,16 @@ trait DysonLocalLib
         }
 
         $auth = json_encode($authData);
-        $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $auth, 0);
+        $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $this->MaskDebug($auth), 0);
         $this->WriteAttributeString('Auth', $auth);
 
         if ($statuscode != 0) {
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err . ', msg=' . $msg, 0);
-            $this->SetStatus($statuscode);
+            $this->SetCloudStatus($statuscode);
             if ($msg == '') {
                 $msg = 'Login failed (userstatus)';
             }
+            $this->AddModuleActivity('login step 1 failed (userstatus): ' . $err);
             return false;
         }
 
@@ -627,7 +705,7 @@ trait DysonLocalLib
         $country2locale = [
             'EN' => 'en-GB',
             'DE' => 'de-DE',
-            'AU' => 'de-AT',
+            'AT' => 'de-AT',
             'CH' => 'de-CH',
             'NL' => 'nl-NL',
             'FR' => 'fr-FR',
@@ -635,7 +713,7 @@ trait DysonLocalLib
 
         $params = [
             'country' => $country,
-            'culture' => isset($country2locale[$country]) ? $country2locale[$country] : 'en-US'
+            'culture' => $country2locale[$country] ?? 'en-US'
         ];
 
         $postdata = [
@@ -654,6 +732,12 @@ trait DysonLocalLib
             if ($httpcode == 401) {
                 $statuscode = self::$IS_UNAUTHORIZED;
                 $err = 'got http-code ' . $httpcode . ' (unauthorized)';
+            } elseif ($httpcode == 403) {
+                $statuscode = self::$IS_UNAUTHORIZED;
+                $err = 'got http-code ' . $httpcode . ' (forbidden)';
+            } elseif ($httpcode == 429) {
+                $statuscode = self::$IS_UNAUTHORIZED;
+                $err = 'got http-code ' . $httpcode . ' (too many requests)';
             } elseif ($httpcode >= 500 && $httpcode <= 599) {
                 $statuscode = self::$IS_SERVERERROR;
                 $err = 'got http-code ' . $httpcode . ' (server error)';
@@ -662,8 +746,8 @@ trait DysonLocalLib
                 $err = 'got http-code ' . $httpcode;
             }
             if ($cdata != '') {
-                $jdata = json_decode($cdata, true);
-                if (isset($jdata['Message'])) {
+                $jdata = @json_decode((string) $cdata, true);
+                if ($jdata != false && isset($jdata['Message'])) {
                     $msg = $jdata['Message'];
                 }
             }
@@ -671,12 +755,12 @@ trait DysonLocalLib
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $cdata, true);
+            if ($jdata == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             } else {
-                if (!isset($jdata['challengeId'])) {
+                if (isset($jdata['challengeId']) == false) {
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
@@ -687,19 +771,21 @@ trait DysonLocalLib
         }
 
         $auth = json_encode($authData);
-        $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $auth, 0);
+        $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $this->MaskDebug($auth), 0);
         $this->WriteAttributeString('Auth', $auth);
 
         if ($statuscode != 0) {
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err . ', msg=' . $msg, 0);
-            $this->SetStatus($statuscode);
+            $this->SetCloudStatus($statuscode);
             if ($msg == '') {
                 $msg = 'Login failed (auth)';
             }
+            $this->AddModuleActivity('login step 1 failed (auth): ' . $err);
             return false;
         }
 
-        $this->SetStatus(self::$IS_NOVERIFY);
+        $this->SetCloudStatus(self::$IS_NOVERIFY);
+        $this->AddModuleActivity('login step 1 succeeded, waiting for code from mail');
         return $auth;
     }
 
@@ -707,20 +793,20 @@ trait DysonLocalLib
     {
         if ($otpCode == '') {
             $this->SendDebug(__FUNCTION__, 'missing otpCode', 0);
+            $msg = 'Code must be specified';
             return false;
         }
 
         $challengeId = '';
         $auth = $this->ReadAttributeString('Auth');
-        $this->SendDebug(__FUNCTION__, 'read Attribute("Auth")=' . $auth, 0);
-        if ($auth != '') {
-            $jdata = json_decode($auth, true);
-            $challengeId = $this->GetArrayElem($jdata, 'challengeId', 0);
-            $lastLogin = $this->GetArrayElem($jdata, 'lastLogin', 0);
-            // lastLogin zu alt -> $challengeId=''
+        $this->SendDebug(__FUNCTION__, 'read Attribute("Auth")=' . $this->MaskDebug($auth), 0);
+        $jdata = @json_decode($auth, true);
+        if ($jdata != false) {
+            $challengeId = (string) $this->GetArrayElem($jdata, 'challengeId', '');
         }
         if ($challengeId == '') {
             $this->SendDebug(__FUNCTION__, 'missing challengeId', 0);
+            $msg = 'Login failed (no code requested)';
             return false;
         }
 
@@ -772,8 +858,8 @@ trait DysonLocalLib
                 $err = 'got http-code ' . $httpcode;
             }
             if ($cdata != '') {
-                $jdata = json_decode($cdata, true);
-                if (isset($jdata['Message'])) {
+                $jdata = @json_decode((string) $cdata, true);
+                if ($jdata != false && isset($jdata['Message'])) {
                     $msg = $jdata['Message'];
                 }
             }
@@ -781,17 +867,17 @@ trait DysonLocalLib
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $cdata, true);
+            if ($jdata == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             } else {
-                if (!isset($jdata['token'])) {
+                if (isset($jdata['token']) == false) {
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
                     $token = $jdata['token'];
-                    $this->SendDebug(__FUNCTION__, 'new token=' . $token, 0);
+                    $this->SendDebug(__FUNCTION__, 'got new token', 0);
                     $authData = [
                         'token'  => $token,
                         'tstamp' => time()
@@ -803,20 +889,22 @@ trait DysonLocalLib
 
         if ($authData != false) {
             $auth = json_encode($authData);
-            $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $auth, 0);
+            $this->SendDebug(__FUNCTION__, 'write Attribute("Auth")=' . $this->MaskDebug($auth), 0);
             $this->WriteAttributeString('Auth', $auth);
         }
 
         if ($statuscode != 0) {
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err . ', msg=' . $msg, 0);
-            $this->SetStatus($statuscode);
+            $this->SetCloudStatus($statuscode);
             if ($msg == '') {
                 $msg = 'Login failed';
             }
+            $this->AddModuleActivity('login step 2 failed: ' . $err);
             return false;
         }
 
-        $this->SetStatus(IS_ACTIVE);
+        $this->SetCloudStatus(IS_ACTIVE);
+        $this->AddModuleActivity('login step 2 succeeded, got token');
         return $auth;
     }
 }

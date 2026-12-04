@@ -28,6 +28,9 @@ class DysonDevice extends IPSModule
 
         $this->RegisterPropertyBoolean('module_disable', false);
 
+        // nicht im Formular, nur per IPS_SetProperty(): false schaltet die Zertifikatsprüfung bei der Dyson-Cloud ab
+        $this->RegisterPropertyBoolean('ssl_verify', true);
+
         $this->RegisterPropertyBoolean('log_no_parent', true);
 
         $this->RegisterPropertyString('user', '');
@@ -37,7 +40,7 @@ class DysonDevice extends IPSModule
         $this->RegisterPropertyString('serial', '');
         $this->RegisterPropertyString('product_type', '');
 
-        $this->RegisterPropertyInteger('UpdateStatusInterval', '1');
+        $this->RegisterPropertyInteger('UpdateStatusInterval', 1);
 
         $this->RegisterTimer('UpdateStatus', 0, $this->GetModulePrefix() . '_UpdateStatus(' . $this->InstanceID . ');');
 
@@ -92,6 +95,10 @@ class DysonDevice extends IPSModule
             $r[] = $this->Translate('Display error in variableprofile \'Dyson.Humidify\'');
         }
 
+        if ($this->version2num($oldInfo) < $this->version2num('2.23') && $this->ReadPropertyString('country') == 'AU') {
+            $r[] = $this->Translate('Country code of Austria changes from \'AU\' to \'AT\'');
+        }
+
         return $r;
     }
 
@@ -116,6 +123,10 @@ class DysonDevice extends IPSModule
                 IPS_DeleteVariableProfile('Dyson.Humidify');
             }
             $this->InstallVarProfiles(false);
+        }
+
+        if ($this->version2num($oldInfo) < $this->version2num('2.23') && $this->ReadPropertyString('country') == 'AU') {
+            IPS_SetProperty($this->InstanceID, 'country', 'AT');
         }
 
         return '';
@@ -313,7 +324,7 @@ class DysonDevice extends IPSModule
                         ],
                         [
                             'caption' => $this->Translate('Austria'),
-                            'value'   => 'AU'
+                            'value'   => 'AT'
                         ],
                         [
                             'caption' => $this->Translate('Switzerland'),
@@ -376,6 +387,8 @@ class DysonDevice extends IPSModule
 
     private function GetFormActions()
     {
+        $formActions = [];
+
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
@@ -502,8 +515,10 @@ class DysonDevice extends IPSModule
             ];
         }
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
+
+        $formActions[] = $this->GetModuleActivityFormAction();
 
         return $formActions;
     }
@@ -513,7 +528,7 @@ class DysonDevice extends IPSModule
         $this->SendDebug(__FUNCTION__, '', 0);
         $msg = '';
         $ret = $this->doLogin_2fa_1(true, $msg);
-        $this->SendDebug(__FUNCTION__, 'ret=' . $ret . ', msg=' . $msg, 0);
+        $this->SendDebug(__FUNCTION__, 'ret=' . $this->MaskDebug($ret) . ', msg=' . $msg, 0);
         if ($msg != false) {
             $this->PopupMessage($this->Translate($msg));
         }
@@ -521,13 +536,13 @@ class DysonDevice extends IPSModule
 
     private function ManualRelogin2(string $params)
     {
-        $jparams = json_decode($params, true);
-        $otpCode = isset($jparams['otpCode']) ? $jparams['otpCode'] : '';
+        $jparams = @json_decode($params, true);
+        $otpCode = $jparams != false ? trim((string) ($jparams['otpCode'] ?? '')) : '';
 
-        $this->SendDebug(__FUNCTION__, 'otpCode=' . $otpCode, 0);
+        $this->SendDebug(__FUNCTION__, 'otpCode ' . ($otpCode != '' ? 'given' : 'missing'), 0);
         $msg = '';
         $ret = $this->doLogin_2fa_2($otpCode, $msg);
-        $this->SendDebug(__FUNCTION__, 'ret=' . $ret . ', msg=' . $msg, 0);
+        $this->SendDebug(__FUNCTION__, 'ret=' . $this->MaskDebug($ret) . ', msg=' . $msg, 0);
         if ($msg != false) {
             $this->PopupMessage($this->Translate($msg));
         }
@@ -542,7 +557,7 @@ class DysonDevice extends IPSModule
         }
 
         $r = IPS_GetConfiguration($cID);
-        $this->SendDebug(__FUNCTION__, print_r($r, true), 0);
+        $this->SendDebug(__FUNCTION__, $this->MaskDebug($r), 0);
         return $r;
     }
 
@@ -556,10 +571,10 @@ class DysonDevice extends IPSModule
                     $this->SendDebug(__FUNCTION__, 'MQTT-Client changed to active', 0);
                 }
                 break;
-            case IPS_KERNELSTARTED:
+            case IPS_KERNELMESSAGE:
                 break;
             default:
-                $this->SendDebug(__FUNCTION__, 'Unknown Message' . $Message, 0);
+                $this->SendDebug(__FUNCTION__, 'Unknown Message ' . $Message, 0);
                 break;
         }
     }
@@ -575,20 +590,26 @@ class DysonDevice extends IPSModule
         $doApply = false;
 
         $serial = $this->ReadPropertyString('serial');
-        $device = $this->getDevice($serial);
+        $msg = '';
+        $device = $this->getDevice($serial, $msg);
         if ($device == false) {
-            $msg = $this->Translate('Load config failed');
-            $this->PopupMessage($msg);
+            $s = $this->Translate('Load config failed');
+            if ($msg != '') {
+                $s .= PHP_EOL . $this->Translate($msg);
+            }
+            $this->PopupMessage($s);
             return;
         }
-        $this->SendDebug(__FUNCTION__, 'device=' . print_r($device, true), 0);
-        $oldPw = $this->ReadAttributeString('localPassword');
-        $newPw = $this->decryptPassword($device['LocalCredentials']);
-        if ($newPw != false && $newPw != $oldPw) {
+        $this->SendDebug(__FUNCTION__, 'device=' . $this->MaskDebug($device), 0);
+        $local_credentials = (string) $this->GetArrayElem($device, 'connectedConfiguration.mqtt.localBrokerCredentials', '');
+        $newPw = $local_credentials != '' ? $this->decryptPassword($local_credentials) : false;
+        if ($newPw == false) {
+            $this->SendDebug(__FUNCTION__, 'unable to get local password', 0);
+        } elseif ($newPw != IPS_GetProperty($cID, 'Password')) {
             $this->WriteAttributeString('localPassword', $newPw);
-            $this->SendDebug(__FUNCTION__, 'set property "Password" of instance ' . $cID . ' to "' . $newPw . '"', 0);
             if (IPS_SetProperty($cID, 'Password', $newPw)) {
-                $this->SendDebug(__FUNCTION__, 'Password=' . $newPw, 0);
+                $this->SendDebug(__FUNCTION__, 'set property "Password" of instance ' . $cID, 0);
+                $this->AddModuleActivity('reload config: local password of MQTT client changed');
                 $doApply = true;
             }
         }
@@ -648,7 +669,7 @@ class DysonDevice extends IPSModule
         $msg = $payload['msg'];
         $used_fields[] = 'msg';
 
-        $ts = strtotime($payload['time']);
+        $ts = $this->payload2ts($payload);
         $used_fields[] = 'time';
         $this->SendDebug(__FUNCTION__, '... msg=' . $msg . ', time=' . date('d.m.y H:i:s', $ts), 0);
 
@@ -747,7 +768,10 @@ class DysonDevice extends IPSModule
         }
 
         if (isset($payload['product-state']['oson'])) {
-            $specs = json_decode($this->ReadAttributeString('Specs'), true);
+            $specs = @json_decode($this->ReadAttributeString('Specs'), true);
+            if (is_array($specs) == false) {
+                $specs = [];
+            }
             $specs['oson_version'] = in_array($payload['product-state']['oson'], ['OION', 'OIOF']) ? 'V2' : 'V1';
             $this->SendDebug(__FUNCTION__, 'specs=' . print_r($specs, true), 0);
             $this->WriteAttributeString('Specs', json_encode($specs));
@@ -1275,7 +1299,7 @@ class DysonDevice extends IPSModule
                     continue;
                 }
                 if ($i == 0) {
-                    $skip = !in_array($var, $ignored_fields);
+                    $skip = in_array($var, $ignored_fields) == false;
                 } else {
                     $skip = in_array($var, $used_fields) || in_array($var, $ignored_fields);
                 }
@@ -1291,7 +1315,7 @@ class DysonDevice extends IPSModule
             foreach ($payload['product-state'] as $var => $val) {
                 $var = 'product-state.' . $var;
                 if ($i == 0) {
-                    $skip = !in_array($var, $ignored_fields);
+                    $skip = in_array($var, $ignored_fields) == false;
                 } else {
                     $skip = in_array($var, $used_fields) || in_array($var, $ignored_fields);
                 }
@@ -1318,7 +1342,7 @@ class DysonDevice extends IPSModule
             foreach ($payload['scheduler'] as $var => $val) {
                 $var = 'scheduler.' . $var;
                 if ($i == 0) {
-                    $skip = !in_array($var, $ignored_fields);
+                    $skip = in_array($var, $ignored_fields) == false;
                 } else {
                     $skip = in_array($var, $used_fields) || in_array($var, $ignored_fields);
                 }
@@ -1363,7 +1387,7 @@ class DysonDevice extends IPSModule
         $msg = $payload['msg'];
         $used_fields[] = 'msg';
 
-        $ts = strtotime($payload['time']);
+        $ts = $this->payload2ts($payload);
         $used_fields[] = 'time';
         $this->SendDebug(__FUNCTION__, '... msg=' . $msg . ', time=' . date('d.m.y H:i:s', $ts), 0);
 
@@ -1529,7 +1553,7 @@ class DysonDevice extends IPSModule
                     continue;
                 }
                 if ($i == 0) {
-                    $skip = !in_array($var, $ignored_fields);
+                    $skip = in_array($var, $ignored_fields) == false;
                 } else {
                     $skip = in_array($var, $used_fields) || in_array($var, $ignored_fields);
                 }
@@ -1545,7 +1569,7 @@ class DysonDevice extends IPSModule
             foreach ($payload['data'] as $var => $val) {
                 $var = 'data.' . $var;
                 if ($i == 0) {
-                    $skip = !in_array($var, $ignored_fields);
+                    $skip = in_array($var, $ignored_fields) == false;
                 } else {
                     $skip = in_array($var, $used_fields) || in_array($var, $ignored_fields);
                 }
@@ -1572,11 +1596,11 @@ class DysonDevice extends IPSModule
         $this->SendDebug(__FUNCTION__, 'used variables', 0);
 
         $msg = $payload['msg'];
-        $ts = strtotime($payload['time']);
+        $ts = $this->payload2ts($payload);
         $this->SendDebug(__FUNCTION__, '... msg=' . $msg . ', time=' . date('d.m.y H:i:s', $ts), 0);
 
-        $faults = json_decode($this->ReadAttributeString('Faults'), true);
-        if ($faults == false) {
+        $faults = @json_decode($this->ReadAttributeString('Faults'), true);
+        if (is_array($faults) == false) {
             $faults = [];
         }
         foreach (['errors', 'warnings'] as $lvl) {
@@ -1585,7 +1609,7 @@ class DysonDevice extends IPSModule
                 $fld = $typ . '-' . $lvl;
                 $o = 'ignore_' . $fld;
                 $ign = [];
-                foreach ($payload[$fld] as $var => $val) {
+                foreach ((array) ($payload[$fld] ?? []) as $var => $val) {
                     if ($changeState) {
                         $val = $val[1];
                     }
@@ -1594,7 +1618,7 @@ class DysonDevice extends IPSModule
                         continue;
                     }
                     if (isset($options[$o]) && in_array($val, $options[$o])) {
-                        $i[] = $var . '=' . $val;
+                        $ign[] = $var . '=' . $val;
                         continue;
                     }
                     $txt[] = $this->fault2text($var);
@@ -1620,18 +1644,24 @@ class DysonDevice extends IPSModule
     {
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
 
+        $this->RepairCloudStatus();
+
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
             return;
         }
 
-        $jdata = json_decode($data, true);
-        if (isset($jdata['Payload'])) {
-            $payload = json_decode($jdata['Payload'], true);
+        $jdata = @json_decode($data, true);
+        if ($jdata != false && isset($jdata['Payload'])) {
+            $payload = @json_decode($jdata['Payload'], true);
+            if ($payload == false || isset($payload['msg']) == false) {
+                $this->SendDebug(__FUNCTION__, 'malformed payload, skip', 0);
+                return;
+            }
             $this->SendDebug(__FUNCTION__, 'payload=' . print_r($payload, true), 0);
 
             $msg = $payload['msg'];
-            $ts = strtotime($payload['time']);
+            $ts = $this->payload2ts($payload);
             switch ($msg) {
                 case 'CURRENT-STATE':
                     $this->DecodeState($payload, false);
@@ -1679,7 +1709,7 @@ class DysonDevice extends IPSModule
 
         $payload = [
             'msg'         => 'REQUEST-CURRENT-STATE',
-            'time'        => strftime('%Y-%m-%dT%H:%M:%SZ', time()),
+            'time'        => gmdate('Y-m-d\TH:i:s\Z'),
             'mode-reason' => 'LAPP',
         ];
 
@@ -1833,7 +1863,7 @@ class DysonDevice extends IPSModule
     {
         $payload = [
             'msg'         => 'STATE-SET',
-            'time'        => strftime('%Y-%m-%dT%H:%M:%SZ', time()),
+            'time'        => gmdate('Y-m-d\TH:i:s\Z'),
             'mode-reason' => 'LAPP',
             'data'        => $data,
         ];
@@ -1845,12 +1875,12 @@ class DysonDevice extends IPSModule
 
     private function ExecuteSetState(string $params)
     {
-        $jparams = json_decode($params, true);
-        $cmd = isset($jparams['cmd']) ? $jparams['cmd'] : '';
+        $jparams = @json_decode($params, true);
+        $cmd = $jparams != false ? (string) ($jparams['cmd'] ?? '') : '';
 
-        $this->SendDebug(__FUNCTION__, 'cmd=' . print_r($cmd, true), 0);
-        $data = json_decode($cmd, true);
-        if ($data == '') {
+        $this->SendDebug(__FUNCTION__, 'cmd=' . $cmd, 0);
+        $data = @json_decode($cmd, true);
+        if ($data == false) {
             $this->SendDebug(__FUNCTION__, 'json_error=' . json_last_error_msg(), 0);
             return;
         }
@@ -1859,7 +1889,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchPower(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1881,7 +1911,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchAutomaticMode(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1904,7 +1934,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchNightMode(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1917,7 +1947,7 @@ class DysonDevice extends IPSModule
 
     private function SetSleepTimer(int $min)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1946,7 +1976,7 @@ class DysonDevice extends IPSModule
 
     private function SetAirflowRate(int $val)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1982,7 +2012,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchAirflowDirection(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -1995,7 +2025,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchAirflowDistribution(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2008,15 +2038,15 @@ class DysonDevice extends IPSModule
 
     private function SwitchRotationMode(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
         $product_type = $this->ReadPropertyString('product_type');
         $options = $this->product2options($product_type);
 
-        $specs = json_decode($this->ReadAttributeString('Specs'), true);
-        if (isset($specs['oson_version']) && $specs['oson_version'] == 'V2') {
+        $specs = @json_decode($this->ReadAttributeString('Specs'), true);
+        if (($specs['oson_version'] ?? '') == 'V2') {
             $oson_on = 'OION';
             $oson_off = 'OIOF';
         } else {
@@ -2047,15 +2077,15 @@ class DysonDevice extends IPSModule
 
     private function SwitchRotationMode2(int $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
         $product_type = $this->ReadPropertyString('product_type');
         $options = $this->product2options($product_type);
 
-        $specs = json_decode($this->ReadAttributeString('Specs'), true);
-        if (isset($specs['oson_version']) && $specs['oson_version'] == 'V2') {
+        $specs = @json_decode($this->ReadAttributeString('Specs'), true);
+        if (($specs['oson_version'] ?? '') == 'V2') {
             $oson_on = 'OION';
             $oson_off = 'OIOF';
         } else {
@@ -2088,7 +2118,7 @@ class DysonDevice extends IPSModule
 
     private function SetRotationAngle(int $angle)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2112,7 +2142,7 @@ class DysonDevice extends IPSModule
 
     private function SetRotationStart(int $start)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2136,7 +2166,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchStandbyMonitoring(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2149,7 +2179,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchHeater(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2172,7 +2202,7 @@ class DysonDevice extends IPSModule
 
     private function SetHeatingTemperature(float $temp)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2187,7 +2217,7 @@ class DysonDevice extends IPSModule
 
     private function SetAirQualityTarget(int $val)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2200,7 +2230,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchHumidification(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2213,7 +2243,7 @@ class DysonDevice extends IPSModule
 
     private function SwitchHumidifyAutomaticMode(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2254,7 +2284,7 @@ class DysonDevice extends IPSModule
 
     private function SetHumidifyTarget(float $hum)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2390,6 +2420,12 @@ class DysonDevice extends IPSModule
                 $this->SendDebug(__FUNCTION__, 'invalid ident ' . $ident, 0);
                 break;
         }
+    }
+
+    private function payload2ts(array $payload)
+    {
+        $ts = strtotime((string) ($payload['time'] ?? ''));
+        return $ts !== false ? $ts : time();
     }
 
     private function str2bool($s)

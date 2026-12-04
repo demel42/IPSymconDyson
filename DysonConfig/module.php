@@ -28,6 +28,9 @@ class DysonConfig extends IPSModule
 
         $this->RegisterPropertyBoolean('module_disable', false);
 
+        // nicht im Formular, nur per IPS_SetProperty(): false schaltet die Zertifikatsprüfung bei der Dyson-Cloud ab
+        $this->RegisterPropertyBoolean('ssl_verify', true);
+
         if (IPS_GetKernelVersion() < 7.0) {
             $this->RegisterPropertyInteger('ImportCategoryID', 0);
         }
@@ -61,6 +64,26 @@ class DysonConfig extends IPSModule
         return $r;
     }
 
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    {
+        $r = [];
+
+        if ($this->version2num($oldInfo) < $this->version2num('2.23') && $this->ReadPropertyString('country') == 'AU') {
+            $r[] = $this->Translate('Country code of Austria changes from \'AU\' to \'AT\'');
+        }
+
+        return $r;
+    }
+
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    {
+        if ($this->version2num($oldInfo) < $this->version2num('2.23') && $this->ReadPropertyString('country') == 'AU') {
+            IPS_SetProperty($this->InstanceID, 'country', 'AT');
+        }
+
+        return '';
+    }
+
     public function ApplyChanges()
     {
         parent::ApplyChanges();
@@ -88,7 +111,7 @@ class DysonConfig extends IPSModule
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
         if ($module_disable) {
-            $this->SetStatus(IS_INACTIVE);
+            $this->MaintainStatus(IS_INACTIVE);
             return;
         }
 
@@ -123,14 +146,14 @@ class DysonConfig extends IPSModule
         }
 
         $devices = $this->getDeviceList();
-        $this->SendDebug(__FUNCTION__, 'devices=' . print_r($devices, true), 0);
+        $this->SendDebug(__FUNCTION__, 'devices=' . $this->MaskDebug($devices), 0);
 
         $guid = '{D1A42861-0280-E373-A07E-EC51D3B43951}';
         $instIDs = (array) IPS_GetInstanceListByModuleID($guid);
 
         if (is_array($devices) && count($devices)) {
             foreach ($devices as $device) {
-                $this->SendDebug(__FUNCTION__, 'device=' . print_r($device, true), 0);
+                $this->SendDebug(__FUNCTION__, 'device=' . $this->MaskDebug($device), 0);
 
                 /*
                 03.07.2026, 17:16:42 | getConfiguratorValues | device=Array
@@ -143,7 +166,7 @@ class DysonConfig extends IPSModule
                             [mqtt] => Array
                                 (
                                     [remoteBrokerType] => wss
-                                    [localBrokerCredentials] => BTYMObU8l2+aFG9tpv0F+aJMJ3717rHd252UjAACs4c51SktS71n21vngx4Sy0rqJe6PmvBgpj4GHc2Y2ydUdKSH2frxM/oxK2EzMasSoZBQ/zovqdzsPyymxrC1F030GRSwGhQ5JlQpyE/DnAiFJs4gOH6vWmE60OuR/RkP4u1oLkyP1YCrDT0c2N+xASoi
+                                    [localBrokerCredentials] => ***
                                     [mqttRootTopicLevel] => 438
                                 )
 
@@ -184,7 +207,7 @@ class DysonConfig extends IPSModule
                             [mqtt] => Array
                                 (
                                     [remoteBrokerType] => wss
-                                    [localBrokerCredentials] => e5Fy772RbR4YvghZfMKemrFhz38GEgGAOiTOCTUzpCZCMJvPm/kjy457OBzXIQPVvdHjv1kY18abdPM2RLOHFDdWxspOmiNAVxBsXPNSwoH3CJNsBlPGQ1m4Q/WCxcs/wrIbmDEQL/NOgBeLDSJ4qzLpwhS5kqdRrK0Bd0HG8WD6hZDGwhJ6IYliPKXlXeY1
+                                    [localBrokerCredentials] => ***
                                     [mqttRootTopicLevel] => 438K
                                 )
 
@@ -216,23 +239,22 @@ class DysonConfig extends IPSModule
 
                  */
 
-                $serial = $device['serialNumber'];
-                $name = $device['name'];
-                $product_type = $device['type'];
-                $product_variant = $device['variant'];
+                $serial = (string) ($device['serialNumber'] ?? '');
+                $name = (string) ($device['name'] ?? '');
+                $product_type = (string) ($device['type'] ?? '');
+                $product_variant = (string) ($device['variant'] ?? '');
+                if ($serial == '' || $product_type == '') {
+                    $this->SendDebug(__FUNCTION__, 'missing serialNumber/type, skip', 0);
+                    continue;
+                }
                 if (strlen($product_type) == 3 && $product_variant != '') {
                     $product_type .= $product_variant;
                 }
-                $this->SendDebug(__FUNCTION__, 'type="' . $device['type'] . '", variant="' . $device['variant'] . '" => ' . $product_type, 0);
+                $this->SendDebug(__FUNCTION__, 'type="' . $device['type'] . '", variant="' . $product_variant . '" => ' . $product_type, 0);
 
-                if (isset($device['connectedConfiguration']['mqtt']['localBrokerCredentials'])) {
-                    $local_credentials = $device['connectedConfiguration']['mqtt']['localBrokerCredentials'];
-                } else {
-                    $local_credentials = false;
-                }
-                $local_password = $local_credentials ? $this->decryptPassword($local_credentials) : false;
-
-                $this->SendDebug(__FUNCTION__, 'local_password=' . $local_password, 0);
+                $local_credentials = (string) $this->GetArrayElem($device, 'connectedConfiguration.mqtt.localBrokerCredentials', '');
+                $local_password = $local_credentials != '' ? $this->decryptPassword($local_credentials) : false;
+                $this->SendDebug(__FUNCTION__, 'local_password ' . ($local_password != false ? 'decrypted' : 'not available'), 0);
                 $topics = [];
                 foreach (['current', 'faults', 'connection', 'software', 'summary'] as $sub) {
                     $topics[] = [
@@ -288,7 +310,7 @@ class DysonConfig extends IPSModule
                     ],
                 ];
                 $entries[] = $entry;
-                $this->SendDebug(__FUNCTION__, 'instanceID=' . $instanceID . ', entry=' . print_r($entry, true), 0);
+                $this->SendDebug(__FUNCTION__, 'instanceID=' . $instanceID . ', entry=' . $this->MaskDebug($entry, [$local_password]), 0);
             }
         }
         foreach ($instIDs as $instID) {
@@ -365,7 +387,7 @@ class DysonConfig extends IPSModule
                         ],
                         [
                             'caption' => $this->Translate('Austria'),
-                            'value'   => 'AU'
+                            'value'   => 'AT'
                         ],
                         [
                             'caption' => $this->Translate('Switzerland'),
@@ -485,8 +507,10 @@ class DysonConfig extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
+
+        $formActions[] = $this->GetModuleActivityFormAction();
 
         return $formActions;
     }
@@ -529,7 +553,7 @@ class DysonConfig extends IPSModule
         $this->SendDebug(__FUNCTION__, '', 0);
         $msg = '';
         $ret = $this->doLogin_2fa_1(true, $msg);
-        $this->SendDebug(__FUNCTION__, 'ret=' . $ret . ', msg=' . $msg, 0);
+        $this->SendDebug(__FUNCTION__, 'ret=' . $this->MaskDebug($ret) . ', msg=' . $msg, 0);
         if ($msg != false) {
             $this->PopupMessage($this->Translate($msg));
         }
@@ -537,13 +561,13 @@ class DysonConfig extends IPSModule
 
     private function ManualRelogin2(string $params)
     {
-        $jparams = json_decode($params, true);
-        $otpCode = isset($jparams['otpCode']) ? $jparams['otpCode'] : '';
+        $jparams = @json_decode($params, true);
+        $otpCode = $jparams != false ? trim((string) ($jparams['otpCode'] ?? '')) : '';
 
-        $this->SendDebug(__FUNCTION__, 'otpCode=' . $otpCode, 0);
+        $this->SendDebug(__FUNCTION__, 'otpCode ' . ($otpCode != '' ? 'given' : 'missing'), 0);
         $msg = '';
         $ret = $this->doLogin_2fa_2($otpCode, $msg);
-        $this->SendDebug(__FUNCTION__, 'ret=' . $ret . ', msg=' . $msg, 0);
+        $this->SendDebug(__FUNCTION__, 'ret=' . $this->MaskDebug($ret) . ', msg=' . $msg, 0);
         if ($msg != false) {
             $this->PopupMessage($this->Translate($msg));
         }
