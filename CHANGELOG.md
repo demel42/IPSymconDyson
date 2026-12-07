@@ -1,5 +1,9 @@
 # Versions-Historie
 
+- 2.23.1 @ 07.12.2026 10:58
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 2.23 @ 04.12.2026 07:56
   - Fix: ein Fehler bei "Konfiguration neu laden" (z. B. fehlende Anmeldung) setzte die Geräte-Instanz auf einen Fehlerstatus, worauf die MQTT-Daten des Geräts verworfen wurden; Cloud-Zugriffe ändern den Status einer Geräte-Instanz nun nicht mehr, betroffene Instanzen werden beim nächsten MQTT-Paket wieder aktiv
   - Änderung: "Konfiguration neu laden" startet ohne Anmeldung keine automatische Anmeldung (Mail mit Code) mehr, sondern meldet "Nicht angemeldet, bitte zuerst anmelden"
