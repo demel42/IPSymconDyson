@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.24 @ 13.12.2026 15:42
+  - Neu: Darstellungen statt Variablenprofilen (ab Symcon 9.0), wählbar per Instanz-Eigenschaft (Standard: Variablenprofile); betrifft alle Variablen mit eigenen Variablenprofilen
+  - interne Änderungen
+    - Definition der Variablenprofile in `ModuleVarProfile()`
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen: `CommonMaintainVariable()`, `VarProfile2Presentation()` u. a.
+    - Aufzählung: Profil-Suffix an den Texten
+
 - 2.23.1 @ 07.12.2026 10:58
   - interne Änderungen
     - GitHub-Action (Style-Check) entfernt

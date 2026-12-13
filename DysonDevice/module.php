@@ -33,6 +33,8 @@ class DysonDevice extends IPSModule
 
         $this->RegisterPropertyBoolean('log_no_parent', true);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterPropertyString('user', '');
         $this->RegisterPropertyString('password', '');
         $this->RegisterPropertyString('country', '');
@@ -178,12 +180,12 @@ class DysonDevice extends IPSModule
             $this->MaintainAction('NightMode', true);
         }
 
-        $this->MaintainVariable('SleepTimer', $this->Translate('Sleep timer'), VARIABLETYPE_INTEGER, 'Dyson.SleepTimer', $vpos++, $options['sleep_timer']);
+        $this->CommonMaintainVariable('SleepTimer', $this->Translate('Sleep timer'), VARIABLETYPE_INTEGER, 'Dyson.SleepTimer', $vpos++, $options['sleep_timer'], true);
         if ($options['sleep_timer']) {
             $this->MaintainAction('SleepTimer', true);
         }
 
-        $this->MaintainVariable('AirflowRate', $this->Translate('Airflow rate'), VARIABLETYPE_INTEGER, 'Dyson.AirflowRate', $vpos++, $options['airflow_rate']);
+        $this->CommonMaintainVariable('AirflowRate', $this->Translate('Airflow rate'), VARIABLETYPE_INTEGER, 'Dyson.AirflowRate', $vpos++, $options['airflow_rate'], true);
         if ($options['airflow_rate']) {
             $this->MaintainAction('AirflowRate', true);
         }
@@ -191,27 +193,27 @@ class DysonDevice extends IPSModule
         if ($options['rotation_mode']) {
             $this->MaintainAction('RotationMode', true);
         }
-        $this->MaintainVariable('RotationAngle', $this->Translate('Rotation angle'), VARIABLETYPE_INTEGER, 'Dyson.RotationAngle', $vpos++, $options['rotation_angle']);
-        $this->MaintainVariable('RotationStart', $this->Translate('Rotation start'), VARIABLETYPE_INTEGER, 'Dyson.RotationStart', $vpos++, $options['rotation_angle']);
+        $this->CommonMaintainVariable('RotationAngle', $this->Translate('Rotation angle'), VARIABLETYPE_INTEGER, 'Dyson.RotationAngle', $vpos++, $options['rotation_angle'], true);
+        $this->CommonMaintainVariable('RotationStart', $this->Translate('Rotation start'), VARIABLETYPE_INTEGER, 'Dyson.RotationStart', $vpos++, $options['rotation_angle'], true);
         if ($options['rotation_angle']) {
             $this->MaintainAction('RotationAngle', true);
             $this->MaintainAction('RotationStart', true);
         }
-        $this->MaintainVariable('RotationMode2', $this->Translate('Rotation mode'), VARIABLETYPE_INTEGER, 'Dyson.RotationMode2', $vpos++, $options['rotation_mode2']);
+        $this->CommonMaintainVariable('RotationMode2', $this->Translate('Rotation mode'), VARIABLETYPE_INTEGER, 'Dyson.RotationMode2', $vpos++, $options['rotation_mode2'], true);
         if ($options['rotation_mode2']) {
             $this->MaintainAction('RotationMode2', true);
         }
-        $this->MaintainVariable('AirflowDirection', $this->Translate('Airflow direction'), VARIABLETYPE_BOOLEAN, 'Dyson.AirflowDirection', $vpos++, $options['airflow_direction']);
+        $this->CommonMaintainVariable('AirflowDirection', $this->Translate('Airflow direction'), VARIABLETYPE_BOOLEAN, 'Dyson.AirflowDirection', $vpos++, $options['airflow_direction'], true);
         if ($options['airflow_direction']) {
             $this->MaintainAction('AirflowDirection', true);
         }
-        $this->MaintainVariable('AirflowDistribution', $this->Translate('Airflow distribution'), VARIABLETYPE_BOOLEAN, 'Dyson.AirflowDistribution', $vpos++, $options['airflow_distribution']);
+        $this->CommonMaintainVariable('AirflowDistribution', $this->Translate('Airflow distribution'), VARIABLETYPE_BOOLEAN, 'Dyson.AirflowDistribution', $vpos++, $options['airflow_distribution'], true);
         if ($options['airflow_distribution']) {
             $this->MaintainAction('AirflowDistribution', true);
         }
 
         $this->MaintainVariable('HeaterMode', $this->Translate('Heater mode'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['heating']);
-        $this->MaintainVariable('HeatingTemperature', $this->Translate('Heating temperature'), VARIABLETYPE_FLOAT, 'Dyson.HeatingTemperature', $vpos++, $options['heating']);
+        $this->CommonMaintainVariable('HeatingTemperature', $this->Translate('Heating temperature'), VARIABLETYPE_FLOAT, 'Dyson.HeatingTemperature', $vpos++, $options['heating'], true);
         if ($options['heating']) {
             $this->MaintainAction('HeaterMode', true);
             $this->MaintainAction('HeatingTemperature', true);
@@ -219,41 +221,41 @@ class DysonDevice extends IPSModule
 
         $this->MaintainVariable('Humidification', $this->Translate('Humidification'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['humidify']);
         $this->MaintainVariable('HumidifyAutomaticMode', $this->Translate('Humidify automatic mode'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['humidify']);
-        $this->MaintainVariable('HumidifyTarget', $this->Translate('Humidify target value'), VARIABLETYPE_FLOAT, 'Dyson.Humidify', $vpos++, $options['humidify']);
+        $this->CommonMaintainVariable('HumidifyTarget', $this->Translate('Humidify target value'), VARIABLETYPE_FLOAT, 'Dyson.Humidify', $vpos++, $options['humidify'], true);
         if ($options['humidify']) {
             $this->MaintainAction('Humidification', true);
             $this->MaintainAction('HumidifyAutomaticMode', true);
             $this->MaintainAction('HumidifyTarget', true);
         }
-        $this->MaintainVariable('HumidifyAutomaticTarget', $this->Translate('Humidify automatic target value'), VARIABLETYPE_FLOAT, 'Dyson.Humidify', $vpos++, $options['humidify']);
-        $this->MaintainVariable('DurationUntilCleaningCycle', $this->Translate('Duration until next deep cleaning cycle'), VARIABLETYPE_INTEGER, 'Dyson.Hours', $vpos++, $options['humidify']);
+        $this->CommonMaintainVariable('HumidifyAutomaticTarget', $this->Translate('Humidify automatic target value'), VARIABLETYPE_FLOAT, 'Dyson.Humidify', $vpos++, $options['humidify']);
+        $this->CommonMaintainVariable('DurationUntilCleaningCycle', $this->Translate('Duration until next deep cleaning cycle'), VARIABLETYPE_INTEGER, 'Dyson.Hours', $vpos++, $options['humidify']);
 
-        $this->MaintainVariable('Temperature', $this->Translate('Temperature'), VARIABLETYPE_FLOAT, 'Dyson.Temperature', $vpos++, $options['temperature']);
-        $this->MaintainVariable('Humidity', $this->Translate('Humidity'), VARIABLETYPE_FLOAT, 'Dyson.Humidity', $vpos++, $options['humidity']);
-        $this->MaintainVariable('PM25', $this->Translate('Particulate matter (PM 2.5)'), VARIABLETYPE_INTEGER, 'Dyson.PM25', $vpos++, $options['pm25']);
-        $this->MaintainVariable('PM10', $this->Translate('Particulate matter (PM 10)'), VARIABLETYPE_INTEGER, 'Dyson.PM10', $vpos++, $options['pm10']);
-        $this->MaintainVariable('VOC', $this->Translate('Volatile organic compounds (VOC)'), VARIABLETYPE_INTEGER, 'Dyson.VOC', $vpos++, $options['voc']);
-        $this->MaintainVariable('NOx', $this->Translate('Nitrogen oxides (NOx)'), VARIABLETYPE_INTEGER, 'Dyson.NOx', $vpos++, $options['nox']);
-        $this->MaintainVariable('DustIndex', $this->Translate('Dust index'), VARIABLETYPE_INTEGER, 'Dyson.DustIndex', $vpos++, $options['dust_index']);
-        $this->MaintainVariable('VOCIndex', $this->Translate('Volatile organic compounds (VOC) index'), VARIABLETYPE_INTEGER, 'Dyson.VOCIndex', $vpos++, $options['voc_index']);
-        $this->MaintainVariable('HCHO', $this->Translate('Formaldehyde'), VARIABLETYPE_FLOAT, 'Dyson.HCHO', $vpos++, $options['hcho']);
+        $this->CommonMaintainVariable('Temperature', $this->Translate('Temperature'), VARIABLETYPE_FLOAT, 'Dyson.Temperature', $vpos++, $options['temperature']);
+        $this->CommonMaintainVariable('Humidity', $this->Translate('Humidity'), VARIABLETYPE_FLOAT, 'Dyson.Humidity', $vpos++, $options['humidity']);
+        $this->CommonMaintainVariable('PM25', $this->Translate('Particulate matter (PM 2.5)'), VARIABLETYPE_INTEGER, 'Dyson.PM25', $vpos++, $options['pm25']);
+        $this->CommonMaintainVariable('PM10', $this->Translate('Particulate matter (PM 10)'), VARIABLETYPE_INTEGER, 'Dyson.PM10', $vpos++, $options['pm10']);
+        $this->CommonMaintainVariable('VOC', $this->Translate('Volatile organic compounds (VOC)'), VARIABLETYPE_INTEGER, 'Dyson.VOC', $vpos++, $options['voc']);
+        $this->CommonMaintainVariable('NOx', $this->Translate('Nitrogen oxides (NOx)'), VARIABLETYPE_INTEGER, 'Dyson.NOx', $vpos++, $options['nox']);
+        $this->CommonMaintainVariable('DustIndex', $this->Translate('Dust index'), VARIABLETYPE_INTEGER, 'Dyson.DustIndex', $vpos++, $options['dust_index']);
+        $this->CommonMaintainVariable('VOCIndex', $this->Translate('Volatile organic compounds (VOC) index'), VARIABLETYPE_INTEGER, 'Dyson.VOCIndex', $vpos++, $options['voc_index']);
+        $this->CommonMaintainVariable('HCHO', $this->Translate('Formaldehyde'), VARIABLETYPE_FLOAT, 'Dyson.HCHO', $vpos++, $options['hcho']);
 
         $this->MaintainVariable('StandbyMonitoring', $this->Translate('Standby monitoring'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['standby_monitoring']);
         if ($options['standby_monitoring']) {
             $this->MaintainAction('StandbyMonitoring', true);
         }
 
-        $this->MaintainVariable('CarbonFilterLifetime', $this->Translate('Carbon filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['carbon_filter']);
-        $this->MaintainVariable('HepaFilterLifetime', $this->Translate('HEPA filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['hepa_filter']);
+        $this->CommonMaintainVariable('CarbonFilterLifetime', $this->Translate('Carbon filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['carbon_filter']);
+        $this->CommonMaintainVariable('HepaFilterLifetime', $this->Translate('HEPA filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['hepa_filter']);
 
-        $this->MaintainVariable('FilterLifetime', $this->Translate('Filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['filter_lifetime']);
+        $this->CommonMaintainVariable('FilterLifetime', $this->Translate('Filter lifetime'), VARIABLETYPE_INTEGER, 'Dyson.Percent', $vpos++, $options['filter_lifetime']);
 
-        $this->MaintainVariable('AirQualityTarget', $this->Translate('Air qualitiy target'), VARIABLETYPE_INTEGER, 'Dyson.AQT', $vpos++, $options['air_quality_target']);
+        $this->CommonMaintainVariable('AirQualityTarget', $this->Translate('Air qualitiy target'), VARIABLETYPE_INTEGER, 'Dyson.AQT', $vpos++, $options['air_quality_target'], true);
         if ($options['air_quality_target']) {
             $this->MaintainAction('AirQualityTarget', true);
         }
 
-        $this->MaintainVariable('WifiStrength', $this->Translate('Wifi signal strenght'), VARIABLETYPE_INTEGER, 'Dyson.Wifi', $vpos++, true);
+        $this->CommonMaintainVariable('WifiStrength', $this->Translate('Wifi signal strenght'), VARIABLETYPE_INTEGER, 'Dyson.Wifi', $vpos++, true);
 
         $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
         $this->MaintainVariable('LastChange', $this->Translate('Last change'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
@@ -381,6 +383,8 @@ class DysonDevice extends IPSModule
             'name'    => 'log_no_parent',
             'caption' => 'Generate message when the gateway is inactive',
         ];
+
+        $formElements[] = $this->GetPresentationFormItem();
 
         return $formElements;
     }

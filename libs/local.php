@@ -97,154 +97,430 @@ trait DysonLocalLib
         }
     }
 
+    // Definition der eigenen Variablenprofile (für CreateVarProfile() bzw. VarProfile2Presentation())
+    private function ModuleVarProfile(string $ident)
+    {
+        switch ($ident) {
+            case 'Dyson.AirflowDirection':
+                $associations = [
+                    ['Wert' => false, 'Name' => $this->Translate('Back'), 'Farbe' => -1],
+                    ['Wert' => true, 'Name' => $this->Translate('Front'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_BOOLEAN,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.AirflowDistribution':
+                $associations = [
+                    ['Wert' => false, 'Name' => $this->Translate('Indirect'), 'Farbe' => -1],
+                    ['Wert' => true, 'Name' => $this->Translate('Direct'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_BOOLEAN,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Wifi':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' dBm',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Intensity',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.PM25':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 36, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 54, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 71, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                    ['Wert' => 151, 'Name' => '%d', 'Farbe' => 0xFF00FF],
+                    ['Wert' => 251, 'Name' => '%d', 'Farbe' => 0xA020F0],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' µg/m³',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Snow',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.PM10':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 51, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 76, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 101, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                    ['Wert' => 351, 'Name' => '%d', 'Farbe' => 0xFF00FF],
+                    ['Wert' => 421, 'Name' => '%d', 'Farbe' => 0xA020F0],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' µg/m³',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Snow',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.VOC':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.NOx':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.DustIndex':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 2, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                    ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF00FF],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.VOCIndex':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
+                    ['Wert' => 3, 'Name' => '%d', 'Farbe' => 0xFFA500],
+                    ['Wert' => 6, 'Name' => '%d', 'Farbe' => 0xFF4500],
+                    ['Wert' => 8, 'Name' => '%d', 'Farbe' => 0xFF0000],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Hours':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' h',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Clock',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.SleepTimer':
+                $associations = [
+                    ['Wert' => 0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '%d', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 539,
+                    'stepSize'     => 1,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.AirflowRate':
+                $associations = [
+                    ['Wert' => -1, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
+                    ['Wert' => 0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '1', 'Farbe' => -1],
+                    ['Wert' => 2, 'Name' => '2', 'Farbe' => -1],
+                    ['Wert' => 3, 'Name' => '3', 'Farbe' => -1],
+                    ['Wert' => 4, 'Name' => '4', 'Farbe' => -1],
+                    ['Wert' => 5, 'Name' => '5', 'Farbe' => -1],
+                    ['Wert' => 6, 'Name' => '6', 'Farbe' => -1],
+                    ['Wert' => 7, 'Name' => '7', 'Farbe' => -1],
+                    ['Wert' => 8, 'Name' => '8', 'Farbe' => -1],
+                    ['Wert' => 9, 'Name' => '9', 'Farbe' => -1],
+                    ['Wert' => 10, 'Name' => '10', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 9,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.RotationAngle':
+                $associations = [
+                    ['Wert' =>  45, 'Name' => '45', 'Farbe' => -1],
+                    ['Wert' => 90, 'Name' => '90', 'Farbe' => -1],
+                    ['Wert' => 180, 'Name' => '180', 'Farbe' => -1],
+                    ['Wert' => 350, 'Name' => '350', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '°',
+                    'min'          => 0,
+                    'max'          => 9,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.RotationMode2':
+                $associations = [
+                    ['Wert' =>   0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                    ['Wert' => 45, 'Name' => '45°', 'Farbe' => -1],
+                    ['Wert' => 90, 'Name' => '90°', 'Farbe' => -1],
+                    ['Wert' => 360, 'Name' => $this->Translate('Breeze'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.RotationStart':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '°',
+                    'min'          => 0,
+                    'max'          => 359,
+                    'stepSize'     => 1,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Percent':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.AQT':
+                $associations = [
+                    ['Wert' => 1, 'Name' => $this->Translate('High'), 'Farbe' => -1],
+                    ['Wert' => 3, 'Name' => $this->Translate('Average'), 'Farbe' => -1],
+                    ['Wert' => 4, 'Name' => $this->Translate('Low'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Flag',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Temperature':
+                $associations = [
+                    ['Wert' => -273.15, 'Name' => '-', 'Farbe' => -1],
+                    ['Wert' => -272, 'Name' => '%.0f °C', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Temperature',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.HeatingTemperature':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' °C',
+                    'min'          => 1,
+                    'max'          => 37,
+                    'stepSize'     => 1,
+                    'digits'       => 0,
+                    'icon'         => 'Temperature',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Humidity':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '%.0f %%', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.Humidify':
+                $associations = [
+                    ['Wert' => 30, 'Name' => '30', 'Farbe' => -1],
+                    ['Wert' => 40, 'Name' => '40', 'Farbe' => -1],
+                    ['Wert' => 50, 'Name' => '50', 'Farbe' => -1],
+                    ['Wert' => 60, 'Name' => '60', 'Farbe' => -1],
+                    ['Wert' => 70, 'Name' => '70', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'Dyson.HCHO':
+                $associations = [];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' mg/m³',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 2,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            default:
+                $def = false;
+                break;
+        }
+        return $def;
+    }
+
     private function InstallVarProfiles(bool $reInstall = false)
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
         }
 
-        $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('Back'), 'Farbe' => -1],
-            ['Wert' => true, 'Name' => $this->Translate('Front'), 'Farbe' => -1],
+        $idents = [
+            'Dyson.AirflowDirection',
+            'Dyson.AirflowDistribution',
+            'Dyson.Wifi',
+            'Dyson.PM25',
+            'Dyson.PM10',
+            'Dyson.VOC',
+            'Dyson.NOx',
+            'Dyson.DustIndex',
+            'Dyson.VOCIndex',
+            'Dyson.Hours',
+            'Dyson.SleepTimer',
+            'Dyson.AirflowRate',
+            'Dyson.RotationAngle',
+            'Dyson.RotationMode2',
+            'Dyson.RotationStart',
+            'Dyson.Percent',
+            'Dyson.AQT',
+            'Dyson.Temperature',
+            'Dyson.HeatingTemperature',
+            'Dyson.Humidity',
+            'Dyson.Humidify',
+            'Dyson.HCHO',
         ];
-        $this->CreateVarProfile('Dyson.AirflowDirection', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 0, '', $associations, $reInstall);
+        foreach ($idents as $ident) {
+            $def = $this->ModuleVarProfile($ident);
+            $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);
+        }
+    }
 
-        $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('Indirect'), 'Farbe' => -1],
-            ['Wert' => true, 'Name' => $this->Translate('Direct'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.AirflowDistribution', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $this->CreateVarProfile('Dyson.Wifi', VARIABLETYPE_INTEGER, ' dBm', 0, 0, 0, 0, 'Intensity', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 36, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 54, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 71, 'Name' => '%d', 'Farbe' => 0xFF0000],
-            ['Wert' => 151, 'Name' => '%d', 'Farbe' => 0xFF00FF],
-            ['Wert' => 251, 'Name' => '%d', 'Farbe' => 0xA020F0],
-        ];
-        $this->CreateVarProfile('Dyson.PM25', VARIABLETYPE_INTEGER, ' µg/m³', 0, 0, 0, 0, 'Snow', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 51, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 76, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 101, 'Name' => '%d', 'Farbe' => 0xFF0000],
-            ['Wert' => 351, 'Name' => '%d', 'Farbe' => 0xFF00FF],
-            ['Wert' => 421, 'Name' => '%d', 'Farbe' => 0xA020F0],
-        ];
-        $this->CreateVarProfile('Dyson.PM10', VARIABLETYPE_INTEGER, ' µg/m³', 0, 0, 0, 0, 'Snow', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF0000],
-        ];
-        $this->CreateVarProfile('Dyson.VOC', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF0000],
-        ];
-        $this->CreateVarProfile('Dyson.NOx', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 2, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 4, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 7, 'Name' => '%d', 'Farbe' => 0xFF0000],
-            ['Wert' => 9, 'Name' => '%d', 'Farbe' => 0xFF00FF],
-        ];
-        $this->CreateVarProfile('Dyson.DustIndex', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '%d', 'Farbe' => 0x228B22],
-            ['Wert' => 3, 'Name' => '%d', 'Farbe' => 0xFFA500],
-            ['Wert' => 6, 'Name' => '%d', 'Farbe' => 0xFF4500],
-            ['Wert' => 8, 'Name' => '%d', 'Farbe' => 0xFF0000],
-        ];
-        $this->CreateVarProfile('Dyson.VOCIndex', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', $associations, $reInstall);
-
-        $this->CreateVarProfile('Dyson.Hours', VARIABLETYPE_INTEGER, ' h', 0, 0, 0, 0, 'Clock', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '%d', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.SleepTimer', VARIABLETYPE_INTEGER, '', 0, 539, 1, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => -1, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
-            ['Wert' => 0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '1', 'Farbe' => -1],
-            ['Wert' => 2, 'Name' => '2', 'Farbe' => -1],
-            ['Wert' => 3, 'Name' => '3', 'Farbe' => -1],
-            ['Wert' => 4, 'Name' => '4', 'Farbe' => -1],
-            ['Wert' => 5, 'Name' => '5', 'Farbe' => -1],
-            ['Wert' => 6, 'Name' => '6', 'Farbe' => -1],
-            ['Wert' => 7, 'Name' => '7', 'Farbe' => -1],
-            ['Wert' => 8, 'Name' => '8', 'Farbe' => -1],
-            ['Wert' => 9, 'Name' => '9', 'Farbe' => -1],
-            ['Wert' => 10, 'Name' => '10', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.AirflowRate', VARIABLETYPE_INTEGER, '', 0, 9, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' =>  45, 'Name' => '45', 'Farbe' => -1],
-            ['Wert' => 90, 'Name' => '90', 'Farbe' => -1],
-            ['Wert' => 180, 'Name' => '180', 'Farbe' => -1],
-            ['Wert' => 350, 'Name' => '350', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.RotationAngle', VARIABLETYPE_INTEGER, '°', 0, 9, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' =>   0, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
-            ['Wert' => 45, 'Name' => '45°', 'Farbe' => -1],
-            ['Wert' => 90, 'Name' => '90°', 'Farbe' => -1],
-            ['Wert' => 360, 'Name' => $this->Translate('Breeze'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.RotationMode2', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $this->CreateVarProfile('Dyson.RotationStart', VARIABLETYPE_INTEGER, '°', 0, 359, 1, 0, '', [], $reInstall);
-
-        $this->CreateVarProfile('Dyson.Percent', VARIABLETYPE_INTEGER, ' %', 0, 0, 0, 0, '', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 1, 'Name' => $this->Translate('High'), 'Farbe' => -1],
-            ['Wert' => 3, 'Name' => $this->Translate('Average'), 'Farbe' => -1],
-            ['Wert' => 4, 'Name' => $this->Translate('Low'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.AQT', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Flag', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => -273.15, 'Name' => '-', 'Farbe' => -1],
-            ['Wert' => -272, 'Name' => '%.0f °C', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.Temperature', VARIABLETYPE_FLOAT, '', 0, 0, 0, 0, 'Temperature', $associations, $reInstall);
-
-        $this->CreateVarProfile('Dyson.HeatingTemperature', VARIABLETYPE_FLOAT, ' °C', 1, 37, 1, 0, 'Temperature', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '%.0f %%', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.Humidity', VARIABLETYPE_FLOAT, '', 0, 0, 0, 0, 'Drops', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 30, 'Name' => '30', 'Farbe' => -1],
-            ['Wert' => 40, 'Name' => '40', 'Farbe' => -1],
-            ['Wert' => 50, 'Name' => '50', 'Farbe' => -1],
-            ['Wert' => 60, 'Name' => '60', 'Farbe' => -1],
-            ['Wert' => 70, 'Name' => '70', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('Dyson.Humidify', VARIABLETYPE_FLOAT, ' %', 0, 0, 0, 0, 'Drops', $associations, $reInstall);
-
-        $this->CreateVarProfile('Dyson.HCHO', VARIABLETYPE_FLOAT, ' mg/m³', 0, 0, 0, 2, '', [], $reInstall);
+    // Darstellung statt Variablenprofil (aufgerufen von CommonMaintainVariable(), nur wenn Darstellungen gewählt sind)
+    private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
+    {
+        $def = $this->ModuleVarProfile($profile);
+        if ($def == false) {
+            return null;
+        }
+        return $this->VarProfile2Presentation($def, $withAction);
     }
 
     private static $api_host = 'appapi.cp.dyson.com';
