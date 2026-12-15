@@ -516,6 +516,16 @@ trait DysonLocalLib
     // Darstellung statt Variablenprofil (aufgerufen von CommonMaintainVariable(), nur wenn Darstellungen gewählt sind)
     private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
     {
+        // Ein/Aus des Geräts: Schalter mit Ventilator-Symbol und blauem Leuchten (statt der Vorgabe für ~Switch)
+        if ($ident == 'Power' && $withAction) {
+            return [
+                'PRESENTATION'   => VARIABLE_PRESENTATION_SWITCH,
+                'ICON_TRUE'      => 'fan-table',
+                'GLOW_COLOR'     => 0xA7C6FF,
+                'GLOW_INTENSITY' => 50,
+            ];
+        }
+
         $def = $this->ModuleVarProfile($profile);
         if ($def == false) {
             return null;

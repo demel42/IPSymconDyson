@@ -1,5 +1,14 @@
 # Versions-Historie
 
+- 2.24.1 @ 15.12.2026 13:09
+  - Änderung: bei gewählten Darstellungen erhalten auch die Variablen mit Standardprofilen eine Darstellung (Schalter, Zeitpunkte); Farben als Hintergrundfarbe wie im Profil; Voreinstellung bei neu angelegten Instanzen: Darstellungen
+  - Neu: bei Darstellungen zeigt der Schalter „Zustand“ ein Ventilator-Symbol
+  - update submodule CommonStubs
+    - `IsNewInstance()`; Darstellungen bei neuen Instanzen voreingestellt
+    - Farben als Hintergrundfarbe wie im Profil
+    - Zuordnung der Standardprofile zu Darstellungen (`StandardProfile2Presentation()`)
+    - `ApiCallCollect()`: wechselnde Zahlen im Fehlertext von curl vereinheitlicht
+
 - 2.24 @ 13.12.2026 15:42
   - Neu: Darstellungen statt Variablenprofilen (ab Symcon 9.0), wählbar per Instanz-Eigenschaft (Standard: Variablenprofile); betrifft alle Variablen mit eigenen Variablenprofilen
   - interne Änderungen
