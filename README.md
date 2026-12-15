@@ -161,7 +161,7 @@ War das erfolgreich, kann man sich in der Dyson-App wieder vollständig anmelden
 |                           |          |              | |
 | Status abrufen            | integer  | 1            | Abruf des Geräte-Status alle X Minuten |
 |                           |          |              | |
-| Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0: Variablen mit eigenen Variablenprofilen erhalten eine Darstellung – mit Aktion _Aufzählung_ bzw. _Schieberegler_, sonst _Wertanzeige_ (Schwellwerte mit Hintergrundfarben wie im Profil); ebenso die Variablen mit Standardprofilen (`~Switch` als _Schalter_, `~UnixTimestamp` als _Datum/Uhrzeit_); der Schalter _Zustand_ erhält ein Ventilator-Symbol. Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile |
+| Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0: Variablen mit eigenen Variablenprofilen erhalten eine Darstellung – mit Aktion _Aufzählung_ bzw. _Schieberegler_, sonst _Wertanzeige_ (Schwellwerte mit Hintergrundfarben wie im Profil); ebenso die Variablen mit Standardprofilen (`~Switch` als _Schalter_, `~UnixTimestamp` als _Datum/Uhrzeit_); der Schalter _Zustand_ erhält ein Ventilator-Symbol. Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile |
 
 #### Actions
 

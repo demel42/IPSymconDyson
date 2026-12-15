@@ -58,8 +58,6 @@ class DysonDevice extends IPSModule
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
         $this->RequireParent('{F7A0DD2E-7684-95C0-64C2-D2A9DC47577B}');
-
-        $this->InstallVarProfiles(false);
     }
 
     private function CheckModuleConfiguration()
@@ -137,6 +135,11 @@ class DysonDevice extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
 
         $this->MaintainReferences();
 

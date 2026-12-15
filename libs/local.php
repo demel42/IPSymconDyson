@@ -477,13 +477,10 @@ trait DysonLocalLib
         return $def;
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    // Namen der eigenen (statischen) Variablenprofile
+    private function ModuleVarProfileNames()
     {
-        if ($reInstall) {
-            $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
-        }
-
-        $idents = [
+        return [
             'Dyson.AirflowDirection',
             'Dyson.AirflowDistribution',
             'Dyson.Wifi',
@@ -507,6 +504,15 @@ trait DysonLocalLib
             'Dyson.Humidify',
             'Dyson.HCHO',
         ];
+    }
+
+    private function InstallVarProfiles(bool $reInstall = false)
+    {
+        if ($reInstall) {
+            $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
+        }
+
+        $idents = $this->ModuleVarProfileNames();
         foreach ($idents as $ident) {
             $def = $this->ModuleVarProfile($ident);
             $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);

@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 2.24.2 @ 15.12.2026 14:34
+  - Änderung: bei gewählten Darstellungen werden keine Variablenprofile mehr angelegt; vorhandene Profile bleiben erhalten
+  - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“
+  - update submodule CommonStubs
+    - Schaltfläche „Variablenprofile erneut einrichten“ bzw. „nicht mehr benutzte löschen“ (`DeleteVarProfiles()`)
+    - fehlendes Profil beim Rückfall auf Variablenprofile nachlegen
+
 - 2.24.1 @ 15.12.2026 13:09
   - Änderung: bei gewählten Darstellungen erhalten auch die Variablen mit Standardprofilen eine Darstellung (Schalter, Zeitpunkte); Farben als Hintergrundfarbe wie im Profil; Voreinstellung bei neu angelegten Instanzen: Darstellungen
   - Neu: bei Darstellungen zeigt der Schalter „Zustand“ ein Ventilator-Symbol
