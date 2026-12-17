@@ -1,4 +1,4 @@
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -21,7 +21,7 @@ Der Funktionsumfang unterscheidet sich natürlich je nach Gerätetyp, grundsätz
 
 ## 2. Voraussetzungen
 
-- IP-Symcon ab Version 6.2
+- Symcon ab Version 8.0
 - ein Dyson-Produkt, das Wifi und MQTT unterstützt, das ist offensichtlich bei Lüftern und Staubsaugern der Fall, die mit der _Dyson Link App_ verknüpft werden können.
 
 Getestet wurde das Modul bisher mit:
@@ -121,6 +121,8 @@ Alle auslösbaren Aktionen stehen per RequestAction zur Verfügung, z.B. Einscha
 |                           |          |              | |
 | Kategorie                 | integer  | 0            | Kategorie im Objektbaum, unter dem die Instanzen angelegt werden _[1]_ |
 | Produkt                   |          |              | Liste der mit dem Konto verknüpften Geräte |
+|                           |          |              | |
+| Protokollierung und Debug |          |              | Panel: befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
 
 _[1]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bestandteil des Standard-Konfigurators
 
@@ -135,7 +137,7 @@ IPS_ApplyChanges(<ID der Instanz>);
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Anmeldung durchführen      | Anmeldung an der Dyson-Cloud |
-| Information                | u. a. befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
+| Experten-Bereich           | Modul-Informationen, Ressourcenverbrauch |
 | Modul-Aktivitäten          | die letzten Ereignisse (Anmeldeschritte, verweigerter Zugriff auf die Dyson-Cloud) |
 
 
@@ -162,13 +164,17 @@ War das erfolgreich, kann man sich in der Dyson-App wieder vollständig anmelden
 | Status abrufen            | integer  | 1            | Abruf des Geräte-Status alle X Minuten |
 |                           |          |              | |
 | Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0: Variablen mit eigenen Variablenprofilen erhalten eine Darstellung – mit Aktion _Aufzählung_ bzw. _Schieberegler_, sonst _Wertanzeige_ (Schwellwerte mit Hintergrundfarben wie im Profil); ebenso die Variablen mit Standardprofilen (`~Switch` als _Schalter_, `~UnixTimestamp` als _Datum/Uhrzeit_); der Schalter _Zustand_ erhält ein Ventilator-Symbol. Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile |
+|                           |          |              | |
+| Meldung erzeugen wenn der Gateway inaktiv ist | boolean | true | Panel _Protokollierung und Debug_: Meldung im Log, wenn der MQTT-Client nicht aktiv ist |
+|                           |          |              | |
+| Protokollierung und Debug |          |              | Panel: außerdem befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
 
 #### Actions
 
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Daten aktualisieren        | Geräte-Status abfragen |
-| Information                | u. a. befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
+| Experten-Bereich           | s. u.; außerdem Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
 | Modul-Aktivitäten          | die letzten Ereignisse (Anmeldeschritte, Änderung des lokalen MQTT-Passworts) |
 
 ### Konfiguration neu laden und ggf. neu anmelden
