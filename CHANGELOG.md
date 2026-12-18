@@ -1,15 +1,18 @@
 # Versions-Historie
 
-- 2.25 @ 17.12.2026 11:39
+- 2.25 @ 18.12.2026 15:01
   - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (Meldung bei inaktivem Gateway, Zugangsdaten unmaskiert im Debug), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
   - Änderung: bei Darstellungen wechselt eine Variable, deren Aktion je nach Gerätezustand abgeschaltet wird, zwischen bedienbarer Darstellung und Wertanzeige
   - Änderung: Mindestversion Symcon 8.0
   - Fix: WLAN-Signalstärke (dBm) bei Darstellungen nicht in roter Schrift
+  - Änderung: Voreinstellung „Darstellungen statt Variablenprofilen“ jetzt über `Migrate()`: bestehende Instanzen behalten beim Update verlässlich die Variablenprofile, neue Instanzen erhalten Darstellungen
   - update submodule CommonStubs
     - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
     - Darstellungen: bei abgeschalteter Aktion Wertanzeige statt Aufzählung (AdjustAction)
     - Darstellungen: negative Werte in roter Schrift (nicht bei dBm), Wertanzeige mit Abstufung der Einheit bzw. als Dauer
     - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
+    - Darstellungen: Hilfsfunktion für eine Datenrate mit Abstufung der Einheit
+    - bestehende Instanzen behalten beim Update die Variablenprofile (über `Migrate()`)
 
 - 2.24.2 @ 15.12.2026 14:34
   - Änderung: bei gewählten Darstellungen werden keine Variablenprofile mehr angelegt; vorhandene Profile bleiben erhalten
