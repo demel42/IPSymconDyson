@@ -407,132 +407,115 @@ class DysonDevice extends IPSModule
             return $formActions;
         }
 
-        if ($this->IsInternalMQTTClient() == false) {
-            $formActions[] = [
-                'type'    => 'Button',
-                'caption' => 'Convert MQTT-Client',
-                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ConvertSplitter", "");',
-            ];
+        $formActions[] = [
+            'type'    => 'Button',
+            'caption' => 'Update Status',
+            'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualUpdateStatus", "");',
+        ];
 
-            $formActions[] = [
-                'type'      => 'ExpansionPanel',
-                'caption'   => 'Expert area',
-                'expanded'  => false,
-                'items'     => [
-                    $this->GetInformationFormItem(),
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Reload configuration and log in again if necessary',
+            'expanded'  => false,
+            'items'     => [
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Reloading configuration is only required if necessary',
                 ],
-            ];
-        } else {
-            $formActions[] = [
-                'type'    => 'Button',
-                'caption' => 'Update Status',
-                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualUpdateStatus", "");',
-            ];
-
-            $formActions[] = [
-                'type'      => 'ExpansionPanel',
-                'caption'   => 'Reload configuration and log in again if necessary',
-                'expanded'  => false,
-                'items'     => [
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'Reloading configuration is only required if necessary',
-                    ],
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'This action also adjusts configuration of the MQTT-Client',
-                    ],
-                    [
-                        'type'    => 'Button',
-                        'caption' => 'Reload Config',
-                        'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualReloadConfig", "");',
-                    ],
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'Re-login is only required if necessary',
-                    ],
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'observe dokumentation',
-                    ],
-                    [
-                        'type'      => 'RowLayout',
-                        'items'     => [
-                            [
-                                'type'    => 'Label',
-                                'caption' => 'Step 1',
-                            ],
-                            [
-                                'type'    => 'Button',
-                                'caption' => 'Request code',
-                                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualRelogin1", "");',
-                            ],
-                        ]
-                    ],
-                    [
-                        'type'      => 'RowLayout',
-                        'items'     => [
-                            [
-                                'type'    => 'Label',
-                                'caption' => 'Step 2',
-                            ],
-                            [
-                                'type'    => 'ValidationTextBox',
-                                'name'    => 'otpCode',
-                                'caption' => 'Code (from mail)'
-                            ],
-                            [
-                                'type'    => 'Button',
-                                'caption' => 'Verify login',
-                                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualRelogin2", json_encode(["otpCode" => $otpCode]));',
-                            ]
+                [
+                    'type'    => 'Label',
+                    'caption' => 'This action also adjusts configuration of the MQTT-Client',
+                ],
+                [
+                    'type'    => 'Button',
+                    'caption' => 'Reload Config',
+                    'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualReloadConfig", "");',
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Re-login is only required if necessary',
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'observe dokumentation',
+                ],
+                [
+                    'type'      => 'RowLayout',
+                    'items'     => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Step 1',
+                        ],
+                        [
+                            'type'    => 'Button',
+                            'caption' => 'Request code',
+                            'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualRelogin1", "");',
+                        ],
+                    ]
+                ],
+                [
+                    'type'      => 'RowLayout',
+                    'items'     => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Step 2',
+                        ],
+                        [
+                            'type'    => 'ValidationTextBox',
+                            'name'    => 'otpCode',
+                            'caption' => 'Code (from mail)'
+                        ],
+                        [
+                            'type'    => 'Button',
+                            'caption' => 'Verify login',
+                            'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ManualRelogin2", json_encode(["otpCode" => $otpCode]));',
                         ]
                     ]
                 ]
-            ];
+            ]
+        ];
 
-            $formActions[] = [
-                'type'      => 'ExpansionPanel',
-                'caption'   => 'Test area',
-                'expanded'  => false,
-                'items'     => [
-                    [
-                        'type'    => 'TestCenter',
-                    ]
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Test area',
+            'expanded'  => false,
+            'items'     => [
+                [
+                    'type'    => 'TestCenter',
                 ]
-            ];
+            ]
+        ];
 
-            $formActions[] = [
-                'type'      => 'ExpansionPanel',
-                'caption'   => 'Expert area',
-                'expanded'  => false,
-                'items'     => [
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'Test own \'SET-STATE\' command; the command has to be a JSON-coded string (see documentation)',
-                    ],
-                    [
-                        'type'    => 'Label',
-                        'caption' => 'Examine the debug-window for information about \'ExecuteSetState\'',
-                    ],
-                    [
-                        'type'    => 'ValidationTextBox',
-                        'name'    => 'cmd',
-                        'caption' => 'Command'
-                    ],
-                    [
-                        'type'    => 'Button',
-                        'caption' => 'Execute',
-                        'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ExecuteSetState", json_encode(["cmd" => $cmd]));',
-                    ],
-                    [
-                        'type'    => 'Label',
-                    ],
-                    $this->GetInstallVarProfilesFormItem(),
-                    $this->GetInformationFormItem(),
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Expert area',
+            'expanded'  => false,
+            'items'     => [
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Test own \'SET-STATE\' command; the command has to be a JSON-coded string (see documentation)',
                 ],
-            ];
-        }
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Examine the debug-window for information about \'ExecuteSetState\'',
+                ],
+                [
+                    'type'    => 'ValidationTextBox',
+                    'name'    => 'cmd',
+                    'caption' => 'Command'
+                ],
+                [
+                    'type'    => 'Button',
+                    'caption' => 'Execute',
+                    'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ExecuteSetState", json_encode(["cmd" => $cmd]));',
+                ],
+                [
+                    'type'    => 'Label',
+                ],
+                $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
+            ],
+        ];
 
         $formActions[] = $this->GetReferencesFormAction();
 
@@ -2333,9 +2316,6 @@ class DysonDevice extends IPSModule
     {
         $r = true;
         switch ($ident) {
-            case 'ConvertSplitter':
-                $this->ConvertSplitter();
-                break;
             case 'ManualUpdateStatus':
                 $this->ManualUpdateStatus();
                 break;
@@ -2905,74 +2885,5 @@ class DysonDevice extends IPSModule
         if ($chg) {
             $this->ReloadForm();
         }
-    }
-
-    private function IsInternalMQTTClient()
-    {
-        $inst = IPS_GetInstance($this->InstanceID);
-        $cID = $inst['ConnectionID'];
-        if ($cID == false) {
-            return false;
-        }
-        $inst = IPS_GetInstance($cID);
-        $moduleID = $inst['ModuleInfo']['ModuleID'];
-        return $moduleID == '{F7A0DD2E-7684-95C0-64C2-D2A9DC47577B}';
-    }
-
-    private function ConvertSplitter()
-    {
-        if ($this->IsInternalMQTTClient()) {
-            return;
-        }
-
-        // Parent vom MQTTClient auslesen
-        $inst = IPS_GetInstance($this->InstanceID);
-        $splitterID = $inst['ConnectionID'];
-
-        $inst = IPS_GetInstance($splitterID);
-        $ioID = $inst['ConnectionID'];
-
-        // "User" und "Password" aus MQTTClient-Instanz holen
-        $user = IPS_GetProperty($splitterID, 'User');
-        $password = IPS_GetProperty($splitterID, 'Password');
-
-        // Konfiguration der IO-Instanz
-        $ioCfg = IPS_GetConfiguration($ioID);
-
-        // Instanz anlegen
-        $instID = IPS_CreateInstance('{F7A0DD2E-7684-95C0-64C2-D2A9DC47577B}');
-        $inst = IPS_GetInstance($instID);
-        $cID = $inst['ConnectionID'];
-        IPS_SetProperty($instID, 'UserName', $user);
-        IPS_SetProperty($instID, 'Password', $password);
-        if (IPS_GetKernelVersion() >= 6) {
-            IPS_SetProperty($instID, 'ClientID', 'symcon');
-        }
-        $product_type = $this->ReadPropertyString('product_type');
-        $serial = $this->ReadPropertyString('serial');
-        $topics = [];
-        foreach (['current', 'faults', 'connection', 'software', 'summary'] as $sub) {
-            $topics[] = [
-                'Topic' => $product_type . '/' . $serial . '/status/' . $sub,
-                'QoS'   => 0
-            ];
-        }
-        IPS_SetProperty($instID, 'Subscriptions', json_encode($topics));
-        IPS_ApplyChanges($instID);
-
-        IPS_SetConfiguration($cID, $ioCfg);
-        IPS_ApplyChanges($cID);
-
-        // DysonDevice verbinden mit MQTT Client
-        IPS_DisconnectInstance($this->InstanceID);
-        IPS_ConnectInstance($this->InstanceID, $instID);
-
-        // alte MQTT-Instanz löschen
-        IPS_DeleteInstance($splitterID);
-
-        // alte IO-Instanz löschen
-        IPS_DeleteInstance($ioID);
-
-        $this->ReloadForm();
     }
 }

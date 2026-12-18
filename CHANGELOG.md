@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.26 @ 18.12.2026 15:25
+  - Änderung: Umstellung vom früheren externen MQTT-Client (Schaltfläche „MQTT-Client anpassen“) entfernt – seit v2.1 nicht mehr nötig
+  - update submodule CommonStubs
+    - Vorgabe „Darstellungen statt Variablenprofilen“ nur noch über `Migrate()`
+
 - 2.25 @ 18.12.2026 15:01
   - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (Meldung bei inaktivem Gateway, Zugangsdaten unmaskiert im Debug), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
   - Änderung: bei Darstellungen wechselt eine Variable, deren Aktion je nach Gerätezustand abgeschaltet wird, zwischen bedienbarer Darstellung und Wertanzeige
