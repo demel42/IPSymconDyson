@@ -1,6 +1,6 @@
 # Versions-Historie
 
-- 3.0 @ 20.12.2026 11:26
+- 3.0 @ 20.12.2026 13:16
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich
     - die übergeordnete Instanz wird beim Anlegen über die Konsole vorgeschlagen
@@ -9,6 +9,7 @@
   - update submodule CommonStubs
     - Unterstützung von `IPSModuleStrict`
     - Hilfsfunktionen für den Datenfluss (HEX-Kodierung bei `IPSModuleStrict`)
+    - Fix: Datenfluss mit sehr großen Datenpaketen
 
 - 2.26 @ 18.12.2026 15:25
   - Änderung: Umstellung vom früheren externen MQTT-Client (Schaltfläche „MQTT-Client anpassen“) entfernt – seit v2.1 nicht mehr nötig
