@@ -1,5 +1,15 @@
 # Versions-Historie
 
+- 3.0 @ 20.12.2026 11:26
+  - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
+    - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich
+    - die übergeordnete Instanz wird beim Anlegen über die Konsole vorgeschlagen
+  - Änderung: Mindestversion Symcon 8.2
+  - interne Änderungen
+  - update submodule CommonStubs
+    - Unterstützung von `IPSModuleStrict`
+    - Hilfsfunktionen für den Datenfluss (HEX-Kodierung bei `IPSModuleStrict`)
+
 - 2.26 @ 18.12.2026 15:25
   - Änderung: Umstellung vom früheren externen MQTT-Client (Schaltfläche „MQTT-Client anpassen“) entfernt – seit v2.1 nicht mehr nötig
   - update submodule CommonStubs

@@ -56,7 +56,7 @@ trait DysonLocalLib
         return $class;
     }
 
-    private function IsDeviceInstance()
+    private function IsDeviceInstance(): bool
     {
         $inst = IPS_GetInstance($this->InstanceID);
         return $inst['ModuleInfo']['ModuleID'] == '{D1A42861-0280-E373-A07E-EC51D3B43951}';
@@ -65,7 +65,7 @@ trait DysonLocalLib
     // Status aus der Kommunikation mit der Dyson-Cloud (Anmeldung, Geräteliste).
     // Eine Geräte-Instanz arbeitet lokal per MQTT und braucht die Cloud nur für "Konfiguration neu laden";
     // ihr Status wird daher nicht verändert (sonst würden die MQTT-Daten verworfen).
-    private function SetCloudStatus(int $status)
+    private function SetCloudStatus(int $status): void
     {
         if ($this->IsDeviceInstance()) {
             $this->SendDebug(__FUNCTION__, 'cloud status=' . $status . ', instance status unchanged', 0);
@@ -76,7 +76,7 @@ trait DysonLocalLib
     }
 
     // Geräte-Instanz, die (vor v2.23) einen Status aus der Cloud-Kommunikation erhalten hat, wieder aktivieren
-    private function RepairCloudStatus()
+    private function RepairCloudStatus(): void
     {
         if ($this->IsDeviceInstance() == false) {
             return;
@@ -98,7 +98,7 @@ trait DysonLocalLib
     }
 
     // Definition der eigenen Variablenprofile (für CreateVarProfile() bzw. VarProfile2Presentation())
-    private function ModuleVarProfile(string $ident)
+    private function ModuleVarProfile(string $ident): false|array
     {
         switch ($ident) {
             case 'Dyson.AirflowDirection':
@@ -478,7 +478,7 @@ trait DysonLocalLib
     }
 
     // Namen der eigenen (statischen) Variablenprofile
-    private function ModuleVarProfileNames()
+    private function ModuleVarProfileNames(): array
     {
         return [
             'Dyson.AirflowDirection',
@@ -506,7 +506,7 @@ trait DysonLocalLib
         ];
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    private function InstallVarProfiles(bool $reInstall = false): void
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
@@ -644,7 +644,7 @@ trait DysonLocalLib
 
     // Zertifikatsprüfung gegen das CA-Bundle von IP-Symcon (php.ini: curl.cainfo); mit der Property "ssl_verify" = false
     // (nur per IPS_SetProperty(), nicht im Formular) gilt das frühere Verhalten ohne Prüfung
-    private function SetCurlTlsOptions($ch)
+    private function SetCurlTlsOptions($ch): void
     {
         $ssl_verify = $this->ReadPropertyBoolean('ssl_verify');
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $ssl_verify);
@@ -654,7 +654,7 @@ trait DysonLocalLib
         }
     }
 
-    private function CheckCurlTlsError($cerrno, $cerror)
+    private function CheckCurlTlsError($cerrno, $cerror): void
     {
         // 58: SSL_CERTPROBLEM, 60: PEER_FAILED_VERIFICATION (SSL_CACERT), 77: SSL_CACERT_BADFILE
         if (in_array($cerrno, [58, 60, 77]) == false) {
@@ -765,7 +765,7 @@ trait DysonLocalLib
         return $pwHash;
     }
 
-    private function do_HttpRequest($func, $params, $header, $postdata, $mode, &$cdata, &$cerrno, &$cerror, &$httpcode)
+    private function do_HttpRequest($func, $params, $header, $postdata, $mode, &$cdata, &$cerrno, &$cerror, &$httpcode): void
     {
         $url = 'https://' . self::$api_host . $func;
 

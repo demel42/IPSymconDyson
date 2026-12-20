@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class DysonDevice extends IPSModule
+class DysonDevice extends IPSModuleStrict
 {
     use Dyson\StubsCommonLib;
     use DysonLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class DysonDevice extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -56,11 +56,14 @@ class DysonDevice extends IPSModule
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->RequireParent('{F7A0DD2E-7684-95C0-64C2-D2A9DC47577B}');
     }
 
-    private function CheckModuleConfiguration()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "require", "moduleIDs": ["{F7A0DD2E-7684-95C0-64C2-D2A9DC47577B}"]}';
+    }
+
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -79,7 +82,7 @@ class DysonDevice extends IPSModule
         return $r;
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -102,7 +105,7 @@ class DysonDevice extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('2.5')) {
             if (IPS_VariableProfileExists('Dyson.RotationMode2')) {
@@ -138,7 +141,7 @@ class DysonDevice extends IPSModule
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -524,7 +527,7 @@ class DysonDevice extends IPSModule
         return $formActions;
     }
 
-    private function ManualRelogin1()
+    private function ManualRelogin1(): void
     {
         $this->SendDebug(__FUNCTION__, '', 0);
         $msg = '';
@@ -535,7 +538,7 @@ class DysonDevice extends IPSModule
         }
     }
 
-    private function ManualRelogin2(string $params)
+    private function ManualRelogin2(string $params): void
     {
         $jparams = @json_decode($params, true);
         $otpCode = $jparams != false ? trim((string) ($jparams['otpCode'] ?? '')) : '';
@@ -549,12 +552,12 @@ class DysonDevice extends IPSModule
         }
     }
 
-    public function GetConfigurationForParent()
+    public function GetConfigurationForParent(): string
     {
         $cID = $this->GetConnectionID();
         if (IPS_InstanceExists($cID) == false) {
             $this->SendDebug(__FUNCTION__, 'no parent', 0);
-            return;
+            return '';
         }
 
         $r = IPS_GetConfiguration($cID);
@@ -562,7 +565,7 @@ class DysonDevice extends IPSModule
         return $r;
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -574,7 +577,7 @@ class DysonDevice extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         $this->SendDebug(__FUNCTION__, 'SenderID=' . $SenderID . ', MessageID=' . $Message . ', Data=' . print_r($Data, true), 0);
 
@@ -592,7 +595,7 @@ class DysonDevice extends IPSModule
         }
     }
 
-    private function ManualReloadConfig()
+    private function ManualReloadConfig(): void
     {
         $cID = $this->GetConnectionID();
         if (IPS_InstanceExists($cID) == false) {
@@ -665,7 +668,7 @@ class DysonDevice extends IPSModule
         $this->PopupMessage($msg);
     }
 
-    private function DecodeState($payload, $changeState)
+    private function DecodeState($payload, $changeState): void
     {
         $now = time();
         $is_changed = false;
@@ -1382,7 +1385,7 @@ class DysonDevice extends IPSModule
         }
     }
 
-    private function DecodeSensorData($payload)
+    private function DecodeSensorData($payload): void
     {
         $product_type = $this->ReadPropertyString('product_type');
         $options = $this->product2options($product_type);
@@ -1598,7 +1601,7 @@ class DysonDevice extends IPSModule
         }
     }
 
-    private function DecodeFaults($payload, $changeState)
+    private function DecodeFaults($payload, $changeState): void
     {
         $now = time();
         $is_changed = false;
@@ -1653,7 +1656,7 @@ class DysonDevice extends IPSModule
         }
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
 
@@ -1661,15 +1664,15 @@ class DysonDevice extends IPSModule
 
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         if ($jdata != false && isset($jdata['Payload'])) {
-            $payload = @json_decode($jdata['Payload'], true);
+            $payload = @json_decode((string) $jdata['Payload'], true);
             if ($payload == false || isset($payload['msg']) == false) {
                 $this->SendDebug(__FUNCTION__, 'malformed payload, skip', 0);
-                return;
+                return '';
             }
             $this->SendDebug(__FUNCTION__, 'payload=' . print_r($payload, true), 0);
 
@@ -1698,14 +1701,16 @@ class DysonDevice extends IPSModule
         }
 
         $this->MaintainStatus(IS_ACTIVE);
+
+        return '';
     }
 
-    private function ManualUpdateStatus()
+    private function ManualUpdateStatus(): void
     {
         $this->RequestStateCommand();
     }
 
-    public function UpdateStatus()
+    public function UpdateStatus(): void
     {
         $this->RequestStateCommand();
 
@@ -1713,7 +1718,7 @@ class DysonDevice extends IPSModule
         $this->MaintainTimer('UpdateStatus', $min * 60 * 1000);
     }
 
-    private function RequestStateCommand()
+    private function RequestStateCommand(): void
     {
         if ($this->GetStatus() == IS_INACTIVE) {
             $this->SendDebug(__FUNCTION__, 'instance is inactive, skip', 0);
@@ -1729,7 +1734,7 @@ class DysonDevice extends IPSModule
         $this->SendCommand(__FUNCTION__, json_encode($payload));
     }
 
-    private function SendCommand($func, $payload)
+    private function SendCommand($func, $payload): void
     {
         if ($this->GetStatus() == IS_INACTIVE) {
             $this->SendDebug(__FUNCTION__, 'instance is inactive, skip', 0);
@@ -1755,11 +1760,11 @@ class DysonDevice extends IPSModule
             'QualityOfService' => 0,
             'Retain'           => false,
             'Topic'            => $topic,
-            'Payload'          => mb_convert_encoding($payload, 'UTF-8', 'ISO-8859-1'),
+            'Payload'          => $payload,
         ];
 
         $this->SendDebug(__FUNCTION__, 'func=' . $func . ', cmd=' . print_r($json, true), 0);
-        parent::SendDataToParent(json_encode($json));
+        $this->CommonSendDataToParent($json);
     }
 
     private function checkAction($func, $verbose)
@@ -1872,7 +1877,7 @@ class DysonDevice extends IPSModule
         return $enabled;
     }
 
-    private function SetStateCommand($func, $data)
+    private function SetStateCommand($func, $data): bool
     {
         $payload = [
             'msg'         => 'STATE-SET',
@@ -2338,7 +2343,7 @@ class DysonDevice extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -2438,12 +2443,12 @@ class DysonDevice extends IPSModule
         return $ts !== false ? $ts : time();
     }
 
-    private function str2bool($s)
+    private function str2bool($s): bool
     {
         return in_array($s, ['OFF', 'OIOF']) == false;
     }
 
-    private function product2options($product_type)
+    private function product2options($product_type): array
     {
         // STATUS
         $options['rssi'] = false;
@@ -2797,7 +2802,7 @@ class DysonDevice extends IPSModule
         return $s;
     }
 
-    private function adjust_rotation(&$angle, &$start, &$end)
+    private function adjust_rotation(&$angle, &$start, &$end): void
     {
         $s = 'angle=' . $angle . ', start=' . $start . ', end=' . $end;
         if ($angle < 68) {        // 45 + (90 - 45) / 2 = 67.5
@@ -2823,12 +2828,12 @@ class DysonDevice extends IPSModule
         $this->SendDebug(__FUNCTION__, $s . ' => angle=' . $angle . ', start=' . $start . ', end=' . $end, 0);
     }
 
-    private function encode_temperature(float $temp)
+    private function encode_temperature(float $temp): int
     {
         return (int) round(($temp + 273.15) * 10);
     }
 
-    private function decode_temperature(string $str)
+    private function decode_temperature(string $str): false|float
     {
         if ($str == '') {
             return false;
@@ -2836,7 +2841,7 @@ class DysonDevice extends IPSModule
         return (float) $str / 10 - 273.15;
     }
 
-    private function AdjustActions($mode)
+    private function AdjustActions($mode): void
     {
         $product_type = $this->ReadPropertyString('product_type');
         $options = $this->product2options($product_type);

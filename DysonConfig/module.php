@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class DysonConfig extends IPSModule
+class DysonConfig extends IPSModuleStrict
 {
     use Dyson\StubsCommonLib;
     use DysonLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class DysonConfig extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -45,7 +45,7 @@ class DysonConfig extends IPSModule
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -64,7 +64,7 @@ class DysonConfig extends IPSModule
         return $r;
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -75,7 +75,7 @@ class DysonConfig extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('2.23') && $this->ReadPropertyString('country') == 'AU') {
             IPS_SetProperty($this->InstanceID, 'country', 'AT');
@@ -84,7 +84,7 @@ class DysonConfig extends IPSModule
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -118,7 +118,7 @@ class DysonConfig extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
     }
 
-    private function getConfiguratorValues()
+    private function getConfiguratorValues(): array
     {
         $user = $this->ReadPropertyString('user');
         $password = $this->ReadPropertyString('password');
@@ -195,7 +195,6 @@ class DysonConfig extends IPSModule
                     [connectionCategory] => lecAndWifi
                     [productName] => Dyson Pure Cool™
                 )
-
 
                 03.07.2026, 17:26:53 | getConfiguratorValues | device=Array
                 (
@@ -542,7 +541,7 @@ class DysonConfig extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -558,7 +557,7 @@ class DysonConfig extends IPSModule
         }
     }
 
-    private function ManualRelogin1()
+    private function ManualRelogin1(): void
     {
         $this->SendDebug(__FUNCTION__, '', 0);
         $msg = '';
@@ -569,7 +568,7 @@ class DysonConfig extends IPSModule
         }
     }
 
-    private function ManualRelogin2(string $params)
+    private function ManualRelogin2(string $params): void
     {
         $jparams = @json_decode($params, true);
         $otpCode = $jparams != false ? trim((string) ($jparams['otpCode'] ?? '')) : '';
