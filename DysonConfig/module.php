@@ -366,11 +366,7 @@ class DysonConfig extends IPSModuleStrict
                     'name'    => 'user',
                     'caption' => 'User'
                 ],
-                [
-                    'type'    => 'ValidationTextBox',
-                    'name'    => 'password',
-                    'caption' => 'Password'
-                ],
+                $this->GetSecretFormItem('password', 'Password'),
                 [
                     'type'    => 'Select',
                     'name'    => 'country',
@@ -506,15 +502,6 @@ class DysonConfig extends IPSModuleStrict
                     ]
                 ]
             ]
-        ];
-
-        $formActions[] = [
-            'type'      => 'ExpansionPanel',
-            'caption'   => 'Expert area',
-            'expanded'  => false,
-            'items'     => [
-                $this->GetInformationFormItem(),
-            ],
         ];
 
         $formActions[] = $this->GetReferencesFormAction();

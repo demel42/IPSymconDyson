@@ -1,5 +1,14 @@
 # Versions-Historie
 
+- 3.0.1 @ 21.12.2026 12:00
+  - Änderung: Konfigurationsformular
+    - Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar (bisher im Klartext)
+    - „Modul-Informationen“ und „Ressourcenverbrauch“ jetzt im Panel „Protokollierung und Debug“; im Konfigurator entfällt damit der Experten-Bereich
+  - update submodule CommonStubs
+    - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
+    - Formular: Modul-Informationen und Ressourcenverbrauch im Panel „Protokollierung und Debug“
+    - Formular: Beschriftung „Geheimnisse wieder ausblenden“
+
 - 3.0 @ 20.12.2026 13:16
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich

@@ -119,12 +119,12 @@ Alle auslösbaren Aktionen stehen per RequestAction zur Verfügung, z.B. Einscha
 | :------------------------ | :------  | :----------- | :----------- |
 | Instanz deaktivieren      | boolean  | false        | Instanz temporär deaktivieren |
 |                           |          |              | |
-| Dyson-Zugangsdaten        | string   |              | Benutzername und Passwort des Dyson-Cloud sowie das Land |
+| Dyson-Zugangsdaten        | string   |              | Benutzername und Passwort des Dyson-Cloud sowie das Land; das Passwort wird verdeckt angezeigt und lässt sich mit _einblenden_ lesen |
 |                           |          |              | |
 | Kategorie                 | integer  | 0            | Kategorie im Objektbaum, unter dem die Instanzen angelegt werden _[1]_ |
 | Produkt                   |          |              | Liste der mit dem Konto verknüpften Geräte |
 |                           |          |              | |
-| Protokollierung und Debug |          |              | Panel: befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
+| Protokollierung und Debug |          |              | Panel: befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche), Modul-Informationen, Ressourcenverbrauch |
 
 _[1]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bestandteil des Standard-Konfigurators
 
@@ -139,7 +139,6 @@ IPS_ApplyChanges(<ID der Instanz>);
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Anmeldung durchführen      | Anmeldung an der Dyson-Cloud |
-| Experten-Bereich           | Modul-Informationen, Ressourcenverbrauch |
 | Modul-Aktivitäten          | die letzten Ereignisse (Anmeldeschritte, verweigerter Zugriff auf die Dyson-Cloud) |
 
 
@@ -161,7 +160,7 @@ War das erfolgreich, kann man sich in der Dyson-App wieder vollständig anmelden
 | :------------------------ | :------  | :----------- | :----------- |
 | Instanz deaktivieren      | boolean  | false        | Instanz temporär deaktivieren |
 |                           |          |              | |
-| Dyson-Zugangsdaten        | string   |              | Benutzername und Passwort des Dyson-Cloud sowie das Land |
+| Dyson-Zugangsdaten        | string   |              | Benutzername und Passwort des Dyson-Cloud sowie das Land; das Passwort wird verdeckt angezeigt und lässt sich mit _einblenden_ lesen |
 |                           |          |              | |
 | Status abrufen            | integer  | 1            | Abruf des Geräte-Status alle X Minuten |
 |                           |          |              | |
@@ -169,14 +168,14 @@ War das erfolgreich, kann man sich in der Dyson-App wieder vollständig anmelden
 |                           |          |              | |
 | Meldung erzeugen wenn der Gateway inaktiv ist | boolean | true | Panel _Protokollierung und Debug_: Meldung im Log, wenn der MQTT-Client nicht aktiv ist |
 |                           |          |              | |
-| Protokollierung und Debug |          |              | Panel: außerdem befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
+| Protokollierung und Debug |          |              | Panel: außerdem befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche), Modul-Informationen, Ressourcenverbrauch |
 
 #### Actions
 
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Daten aktualisieren        | Geräte-Status abfragen |
-| Experten-Bereich           | s. u.; außerdem Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich           | s. u.; außerdem Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
 | Modul-Aktivitäten          | die letzten Ereignisse (Anmeldeschritte, Änderung des lokalen MQTT-Passworts) |
 
 ### Konfiguration neu laden und ggf. neu anmelden

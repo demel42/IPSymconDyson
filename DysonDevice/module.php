@@ -318,11 +318,7 @@ class DysonDevice extends IPSModuleStrict
                     'name'    => 'user',
                     'caption' => 'User'
                 ],
-                [
-                    'type'    => 'ValidationTextBox',
-                    'name'    => 'password',
-                    'caption' => 'Password'
-                ],
+                $this->GetSecretFormItem('password', 'Password'),
                 [
                     'type'    => 'Select',
                     'name'    => 'country',
@@ -516,7 +512,6 @@ class DysonDevice extends IPSModuleStrict
                     'type'    => 'Label',
                 ],
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ],
         ];
 
